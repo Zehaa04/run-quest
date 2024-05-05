@@ -21,4 +21,18 @@ export class DndService {
         );
         return data;
     }
+
+    async fetchClasses() {
+        const { data } = await firstValueFrom(
+            this.httpService.get(`${this.baseUrl}/classes`),
+        );
+        return data;
+    }
+
+    async fetchRaces() {
+        const { data } = await firstValueFrom(
+            this.httpService.get(`${this.baseUrl}/races`),
+        );
+        return data;
+    }
 }
