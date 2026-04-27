@@ -1,36 +1,35 @@
-import { useState } from "react";
-import Home from "./pages/Home";
-import Game from "./pages/Game";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import Activities from "./pages/Activities";
+import Characters from "./pages/Characters";
+import CharacterDetail from "./pages/CharacterDetail";
+import Monsters from "./pages/Monsters";
+import Battle from "./pages/Battle";
+import Challenges from "./pages/Challenges";
 import Profile from "./pages/Profile";
 
 export default function App() {
-  const [page, setPage] = useState("home");
-
   return (
-    <div style={styles.page}>
-      <nav style={styles.nav}>
-        <button onClick={() => setPage("home")}>Home</button>
-        <button onClick={() => setPage("game")}>Game</button>
-        <button onClick={() => setPage("profile")}>Profile</button>
-      </nav>
+    <BrowserRouter>
 
-      {page === "home" && <Home />}
-      {page === "game" && <Game />}
-      {page === "profile" && <Profile />}
-    </div>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/activities" element={<Activities />} />
+        <Route path="/characters" element={<Characters />} />
+        <Route path="/characters/:id" element={<CharacterDetail />} />
+        <Route path="/monsters" element={<Monsters />} />
+        <Route path="/battle" element={<Battle />} />
+        <Route path="/challenges" element={<Challenges />} />
+        <Route path="/profile" element={<Profile />} />
+      </Routes>
+
+    </BrowserRouter>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "#12121c",
-    color: "white",
-    padding: "20px",
-  },
-  nav: {
-    display: "flex",
-    gap: "10px",
-    marginBottom: "20px",
-  },
-};
