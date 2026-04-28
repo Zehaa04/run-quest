@@ -4,16 +4,16 @@ import { useNavigate } from "react-router-dom";
 export default function Page() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-    const navigate = useNavigate();
+  const navigate = useNavigate();
   async function Login(event){
     console.log("login aktivated");
 
     event.preventDefault();
     const form = event.target;
     const data = {
-    username: username,
-    password: password
-  };
+      username: username,
+      password: password
+    };
     fetch("http://127.0.0.1:4010/auth/login", {
     method: "POST",
     headers: {
@@ -29,9 +29,9 @@ export default function Page() {
         throw new Error("Login fehlgeschlagen");
       }
     })
-.then(data =>  {
-    console.log(data);
-    navigate("/dashboard");
+    .then(data =>  {
+      console.log(data);
+      navigate("/dashboard");
 
     });
   }
