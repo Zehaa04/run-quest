@@ -6,7 +6,7 @@ export default function Page() {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
   async function Login(event){
-    console.log("login aktivated");
+ 
 
     event.preventDefault();
     const form = event.target;
@@ -24,13 +24,13 @@ export default function Page() {
     }) 
     .then(response => {
       if (response.ok) {
-        //return response.json();
+
       } else {
         throw new Error("Login fehlgeschlagen");
       }
     })
     .then(data =>  {
-      console.log(data);
+
       navigate("/dashboard");
 
     });
