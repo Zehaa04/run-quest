@@ -1,0 +1,549 @@
+openapi: 3.1.0
+
+info:
+  title: Fitness RPG API
+  version: 1.0.0
+  description: API that connects Strava fitness data with a DnD-style game system
+
+servers:
+  - url: http://localhost:8080/api/v1
+
+paths:
+
+  /auth/login:
+    post:
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        "200":
+          description: Login successful
+        "401":
+          description: Unauthorized
+
+  /users:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        "201":
+          description: User created
+        "400":
+          description: Invalid input
+
+    get:
+      summary: Get all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+  /users/{userId}:
+    get:
+      summary: Get a specific user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "401":
+          description: User unauthorized
+        "403":
+          description: Access to resource denied
+        "404":
+          description: User not found
+      
+    patch:
+      summary: Update User Profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: Fields to be updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                athlete_level:
+                  type: integer
+                  format: int32
+      responses:
+        "200":
+          description: User updated
+        "403":
+          description: Access to resource denied
+
+  /activities:
+    get:
+      summary: Get activities from Strava
+      responses:
+        "200":
+          description: List of activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Activity'
+
+  /strava_connect:
+    get:
+      summary: Get url to strava to connect strava account
+      responses:
+        "200":
+          description: Url to strava connect
+          content:
+            application/json:
+              schema:
+                type: string
+            
+
+  /races:
+    get:
+      summary: Get all available races
+      responses:
+        "200":
+          description: List of races
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Race'
+
+  /classes:
+    get:
+      summary: Get all available classes
+      responses:
+        "200":
+          description: List of classes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Class'
+
+
+  /characters:
+    post:
+      summary: Create a character
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterCreate'
+      responses:
+        "201":
+          description: Character created
+
+    get:
+      summary: Get all characters
+      responses:
+        "200":
+          description: List of characters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Character'
+
+  /characters/{characterId}:
+    get:
+      summary: Get a specific character
+      parameters:
+        - name: characterId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Character found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        "404":
+          description: Character not found
+        
+  /monsters:
+    get:
+      summary: Get monsters from DnD API
+      responses:
+        "200":
+          description: List of monsters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Monster'
+  
+  /monsters/{monsterId}:
+    get:
+      summary: Get a specific monster
+      parameters:
+        - name: monsterId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Monster found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monster'
+        "404":
+          description: Monster not found
+
+  /storyline:
+    get:
+      summary: Get roadmap of Monster battles (completed + current)
+      responses:
+        "200":
+          description: List of roadmap entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoadmapEntry'
+
+  /storyline/{battleId}:
+    get:
+      summary: Get 3 random challenges to fight Monster
+      parameters:
+        - name: battleId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of challenges to fight Monster
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Challenge'
+  
+  /storyline/{battleId}/{challengeId}:
+    post:
+      summary: Accept fulfillment of monster challenge
+      parameters:
+        - name: battleId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge fulfilled
+        "403":
+          description: Challenge could not be fulfilled
+        "404":
+          description: Challenge not found
+
+  /weekly_challenges:
+    get:
+      summary: Get weekly challenges
+      responses:
+        "200":
+          description: List of challenges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Challenge'
+
+
+components:
+
+  schemas:
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    UserCreate:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    User:
+      type: object
+      properties:
+        id:
+          type: number
+          format: int32
+        username:
+          type: string
+        athlete_level:
+          type: integer
+          format: int32
+      example:
+        id: 1337
+        username: "myUserName"
+        athlete_level: 3
+
+    Activity:
+      type: object
+      properties:
+        id:
+          type: number
+          format: int32
+        moving_time:
+          type: integer
+          format: int32
+        athlete_count:
+          type: integer
+          format: int32
+        start_date_local:
+          type: string
+          format: date-time
+        total_elevation_gain:
+          type: integer
+          format: int32
+        average_speed:
+          type: number
+          format: float
+        max_speed:
+          type: number
+          format: float
+        calories:
+          type: integer
+          format: int32
+      example:
+        id: 18270400061
+        moving_time: 3025
+        athlete_count: 1
+        start_date_local: "2026-04-26T19:31:28Z"
+        total_elevation_gain: 43
+        average_speed: 2.644
+        max_speed: 3.86
+        calories: 549
+          
+    CharacterCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        race:
+          $ref: '#/components/schemas/Race'
+        class:
+          $ref: '#/components/schemas/Class'
+        newcomer:
+          type: boolean
+
+    Character:
+      type: object
+      properties:
+        id:
+          type: number
+          format: int32
+        name:
+          type: string
+        race:
+          $ref: '#/components/schemas/Race'
+        class:
+          $ref: '#/components/schemas/Class'
+        roadmap_level:
+          type: number
+          format: int32
+        image:
+          type: string
+        active:
+          type: boolean
+      example:
+        id: 1337
+        name: "MyFirstChar"
+        race:
+          id: "dwarf"
+          name: "Dwarf"
+        class:
+          id: "barbarian"
+          title: "Barbarian"
+        roadmap_level: 24
+        image: "/path/to/img"
+        active: true
+
+    Race:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      example:
+        0:
+          id: "dwarf"
+          name: "Dwarf"
+        1:
+          id: "elf"
+          name: "Elf"
+        1:
+          id: "human"
+          name: "Human"
+
+    Class:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      example:
+        0:
+          id: "barbarian"
+          name: "Barbarian"
+        1:
+          id: "druid"
+          name: "Druid"
+        2:
+          id: "monk"
+          name: "Monk"
+
+    Monster:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        image:
+          type: string
+      example:
+        id: "aboleth"
+        name: "Aboleth"
+        image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
+
+    Challenge:
+      type: object
+      properties:
+        id:
+          type: number
+          format: int32
+        description:
+          type: string
+        category:
+          type: string
+        progression:
+          type: number
+          format: float
+        finished:
+          type: boolean
+      example:
+        0:
+          description: "Laufe 5km während des Kampfes"
+          category: "Distance"
+          progression: 1.0
+          finished: true
+        1:
+          description: "Sprinte während des Kampfes (erreiche mindestens 1x 5:00 Pace)"
+          category: "Pace"
+          progression: 0.0
+          finished: false
+        2:
+          description: "Verbrenne 1000 KCal"
+          category: "Calories"
+          progression: 0.7
+          finished: false
+    
+    RoadmapEntry:
+      type: object
+      properties:
+        id:
+          type: number
+          format: int32
+        description:
+          type: string
+        monster:
+          $ref: '#/components/schemas/Monster'
+        monster_challenges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Challenge'
+        total_distance:
+          type: number
+          format: float
+        progression:
+          type: number
+          format: float
+        finished:
+          type: boolean
+      example:
+        id: 1337
+        description: "Watch out, the next monster battle will be hard!"
+        monster:
+          id: "aboleth"
+          name: "Aboleth"
+          image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
+        monster_challenges:
+          - id: 101
+            description: "Laufe 5km während des Kampfes"
+            category: "Distance"
+            progression: 1.0
+            finished: true
+          - id: 102
+            description: "Sprinte während des Kampfes (erreiche mindestens 1x 5:00 Pace)"
+            category: "Pace"
+            progression: 0.0
+            finished: false
+          - id: 103
+            description: "Verbrenne während des Kampfes 300 KCal"
+            category: "Calories"
+            progression: 0.0
+            finished: false
+        total_distance: 25.0
+        progression: 0.6
+        finished: false
