@@ -8,4 +8,9 @@ export class MonstersService {constructor(private readonly dndApi: DndService) {
     const data = await this.dndApi.fetchMonsters(); 
     return data; 
   }
+
+  async getMonsterById(monsterId: string) {
+    const data = await this.dndApi.fetchMonsterById(monsterId); 
+    return data; 
+  }
 }

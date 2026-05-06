@@ -4,11 +4,20 @@ import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class DndService {
-    constructor(private readonly httpService: HttpService) {}
+    private readonly baseUrl = 'https://www.dnd5eapi.co/api';
+
+    constructor(private readonly httpService: HttpService) { }
 
     async fetchMonsters() {
         const { data } = await firstValueFrom(
-        this.httpService.get('https://www.dnd5eapi.co/api/monsters'),
+            this.httpService.get(`${this.baseUrl}/monsters`),
+        );
+        return data;
+    }
+
+    async fetchMonsterById(monsterId: string) {
+        const { data } = await firstValueFrom(
+            this.httpService.get(`${this.baseUrl}/monsters/${monsterId}`),
         );
         return data;
     }
