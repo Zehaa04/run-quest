@@ -259,6 +259,8 @@ paths:
                 $ref: '#/components/schemas/Character'
         "401":
           $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
         "409":
           description: Conflict. Character with given name already exists.
           content:
@@ -274,7 +276,7 @@ paths:
       summary: Get all characters belonging to the authenticated user
       responses:
         "200":
-          description: List of characters owned by th euser.
+          description: List of characters owned by the user.
           content:
             application/json:
               schema:
@@ -303,6 +305,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Character'
+        "400":
+          description: Invalid characterId format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "401":
           $ref: '#/components/responses/UnauthorizedError'
         "404":
