@@ -21,7 +21,17 @@ import { MonstersService } from './monsters/monsters.service';
     MonstersModule,
     RacesModule
   ],
-  controllers: [AppController, ClassesController, MonstersController, RacesController],
-  providers: [AppService, ClassesService, MonstersService, RacesService],
+  controllers: [
+    AppController,
+    ClassesController,
+    MonstersController,
+    RacesController
+  ],
+  providers: [
+    AppService,
+    ClassesService,
+    MonstersService,
+    RacesService
+  ],
 })
 export class AppModule { }

@@ -14,9 +14,4 @@ export class MonstersController {
     async getMonsterById(@Param('monsterId') monsterId: string) {
         return await this.monstersService.getMonsterById(monsterId);
     }
-
-    @Get() // GET /races
-    async getRaces() {
-        return await this.monstersService.getRaces();
-    }
 }
