@@ -21,24 +21,55 @@ paths:
               $ref: '#/components/schemas/LoginRequest'
       responses:
         "200":
-          description: Login successful
+          description: Login successful. User is authenticated and token is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+        "400":
+          description: Invalid request. Missing or malformed username/password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "401":
-          description: Unauthorized
+          $ref: '#/components/responses/UnauthorizedError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /users:
     post:
       summary: Register a new user
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserCreate'
       responses:
         "201":
-          description: User created
+          description: User successfully created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
         "400":
-          description: Invalid input
+          description: Invalid request. Missing or malformed input data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "409":
+          description: Conflict. Username already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Unprocessable Content. Username/Password valid but not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+            $ref: '#/components/responses/InternalServerError'
 
     get:
       summary: Get all users
@@ -50,7 +81,11 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/User'
+                  $ref: '#/components/schemas/UserPublic'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /users/{userId}:
     get:
@@ -60,20 +95,29 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
       responses:
         "200":
-          description: User found
+          description: User successfully retrieved.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        "400":
+          description: Invalid userId format.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "401":
-          description: User unauthorized
+          $ref: '#/components/responses/UnauthorizedError'
         "403":
-          description: Access to resource denied
+          $ref: '#/components/responses/ForbiddenError'
         "404":
-          description: User not found
+          $ref: '#/components/responses/NotFoundError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
       
     patch:
       summary: Update User Profile
@@ -82,24 +126,37 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
       requestBody:
         description: Fields to be updated
         content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                athlete_level:
-                  type: integer
-                  format: int32
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPatchRequest'
       responses:
         "200":
           description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "400":
+          description: Invalid request. Missing or malformed password/athlete_level.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
         "403":
-          description: Access to resource denied
+          $ref: '#/components/responses/ForbiddenError'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+        "422":
+          $ref: '#/components/responses/ValidationError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /activities:
     get:
@@ -113,9 +170,17 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Activity'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
+        "502":
+          $ref: '#/components/responses/StravaApiError'
+        "504":
+          $ref: '#/components/responses/StravaApiTimeout'
 
   /strava_connect:
-    get:
+    post:
       summary: Get url to strava to connect strava account
       responses:
         "200":
@@ -124,7 +189,19 @@ paths:
             application/json:
               schema:
                 type: string
-            
+                format: uri
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "409":
+          $ref: '#/components/responses/StravaAlreadyConnected'
+        "422":
+          $ref: '#/components/responses/StravaUserDataIncomplete'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
+        "502":
+          $ref: '#/components/responses/StravaApiError'
+        "504":
+          $ref: '#/components/responses/StravaApiTimeout'
 
   /races:
     get:
@@ -138,6 +215,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Race'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /classes:
     get:
@@ -151,7 +234,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Class'
-
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /characters:
     post:
@@ -165,28 +253,51 @@ paths:
       responses:
         "201":
           description: Character created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "409":
+          description: Conflict. Character with given name already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          $ref: '#/components/responses/ValidationError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
     get:
-      summary: Get all characters
+      summary: Get all characters belonging to the authenticated user
       responses:
         "200":
-          description: List of characters
+          description: List of characters owned by the user.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/Character'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /characters/{characterId}:
     get:
-      summary: Get a specific character
+      summary: Get a specific character if owned by authenticated user
       parameters:
         - name: characterId
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
       responses:
         "200":
           description: Character found
@@ -194,21 +305,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Character'
+        "400":
+          description: Invalid characterId format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
         "404":
-          description: Character not found
-        
+          $ref: '#/components/responses/NotFoundError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
+  
   /monsters:
     get:
-      summary: Get monsters from DnD API
+      summary: Get all monsters
       responses:
         "200":
-          description: List of monsters
+          description: List of monsters successfully retrieved.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/Monster'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
+        "502":
+          $ref: '#/components/responses/DnDApiError'
+        "504":
+          $ref: '#/components/responses/DnDApiTimeout'
   
   /monsters/{monsterId}:
     get:
@@ -226,8 +355,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Monster'
+        "400":
+          description: Invalid monsterId format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
-          description: Monster not found
+          $ref: '#/components/responses/NotFoundError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
+        "502":
+          $ref: '#/components/responses/DnDApiError'
+        "504":
+          $ref: '#/components/responses/DnDApiTimeout'
 
   /storyline:
     get:
@@ -240,17 +381,24 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/RoadmapEntry'
+                  $ref: '#/components/schemas/Battle'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /storyline/{battleId}:
     get:
-      summary: Get 3 random challenges to fight Monster
+      summary: Get 3 challenges to fight Monster
       parameters:
         - name: battleId
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
       responses:
         "200":
           description: List of challenges to fight Monster
@@ -260,28 +408,64 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Challenge'
+        "400":
+          description: Invalid battleId format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
   
   /storyline/{battleId}/{challengeId}:
     post:
-      summary: Accept fulfillment of monster challenge
+      summary: Complete monster challenge
       parameters:
         - name: battleId
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
         - name: challengeId
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
       responses:
         "200":
-          description: Challenge fulfilled
+          description: Challenge completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        "400":
+          description: Invalid battleId or challengeId format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
         "403":
-          description: Challenge could not be fulfilled
+          $ref: '#/components/responses/ForbiddenError'
         "404":
-          description: Challenge not found
+          $ref: '#/components/responses/NotFoundError'
+        "409":
+          description: Monster challenge cannot be completed yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
 
   /weekly_challenges:
     get:
@@ -295,12 +479,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Challenge'
-
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+        "500":
+          $ref: '#/components/responses/InternalServerError'
+          
 
 components:
-
   schemas:
-
     LoginRequest:
       type: object
       required: [username, password]
@@ -318,41 +504,68 @@ components:
           type: string
         password:
           type: string
+    
+    UserPatchRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+        athlete_level:
+          type: integer
+          format: int64
 
     User:
       type: object
       properties:
         id:
-          type: number
-          format: int32
+          type: integer
+          format: int64
+          readOnly: true
         username:
           type: string
+          readOnly: true
         athlete_level:
           type: integer
-          format: int32
-      example:
-        id: 1337
-        username: "myUserName"
-        athlete_level: 3
-
+          format: int64
+      examples:
+        - id: 1337
+          username: "myUserName"
+          athlete_level: 3
+    
+    UserPublic:
+      type: object
+      properties:
+        username:
+          type: string
+          readOnly: true
+        athlete_level:
+          type: integer
+          format: int64
+      examples:
+        - username: "myUserName"
+          athlete_level: 3
+        - username: "noobUser"
+          athlete_level: 1
+          
     Activity:
       type: object
       properties:
         id:
-          type: number
-          format: int32
+          type: integer
+          format: int64
         moving_time:
           type: integer
-          format: int32
+          format: int64
         athlete_count:
           type: integer
-          format: int32
+          format: int64
         start_date_local:
           type: string
           format: date-time
         total_elevation_gain:
           type: integer
-          format: int32
+          format: int64
         average_speed:
           type: number
           format: float
@@ -361,17 +574,25 @@ components:
           format: float
         calories:
           type: integer
-          format: int32
-      example:
-        id: 18270400061
-        moving_time: 3025
-        athlete_count: 1
-        start_date_local: "2026-04-26T19:31:28Z"
-        total_elevation_gain: 43
-        average_speed: 2.644
-        max_speed: 3.86
-        calories: 549
-          
+          format: int64
+      examples:
+        - id: 18270400061
+          moving_time: 3025
+          athlete_count: 1
+          start_date_local: "2026-04-26T19:31:28Z"
+          total_elevation_gain: 43
+          average_speed: 2.644
+          max_speed: 3.86
+          calories: 549
+        - id: 18308255399
+          moving_time: 4422
+          athlete_count: 2
+          start_date_local: "2026-04-29T17:21:05Z"
+          total_elevation_gain: 189
+          average_speed: 2.492
+          max_speed: 5.02
+          calories: 908
+
     CharacterCreate:
       type: object
       required: [name]
@@ -379,9 +600,9 @@ components:
         name:
           type: string
         race:
-          $ref: '#/components/schemas/Race'
+          type: string
         class:
-          $ref: '#/components/schemas/Class'
+          type: string
         newcomer:
           type: boolean
 
@@ -389,8 +610,8 @@ components:
       type: object
       properties:
         id:
-          type: number
-          format: int32
+          type: integer
+          format: int64
         name:
           type: string
         race:
@@ -398,24 +619,24 @@ components:
         class:
           $ref: '#/components/schemas/Class'
         roadmap_level:
-          type: number
-          format: int32
+          type: integer
+          format: int64
         image:
           type: string
         active:
           type: boolean
-      example:
-        id: 1337
-        name: "MyFirstChar"
-        race:
-          id: "dwarf"
-          name: "Dwarf"
-        class:
-          id: "barbarian"
-          title: "Barbarian"
-        roadmap_level: 24
-        image: "/path/to/img"
-        active: true
+      examples:
+        - id: 1337
+          name: "MyFirstChar"
+          race:
+            id: "dwarf"
+            name: "Dwarf"
+          class:
+            id: "barbarian"
+            name: "Barbarian"
+          roadmap_level: 24
+          image: "/path/to/img"
+          active: true
 
     Race:
       type: object
@@ -424,15 +645,12 @@ components:
           type: string
         name:
           type: string
-      example:
-        0:
-          id: "dwarf"
+      examples:
+        - id: "dwarf"
           name: "Dwarf"
-        1:
-          id: "elf"
+        - id: "elf"
           name: "Elf"
-        1:
-          id: "human"
+        - id: "human"
           name: "Human"
 
     Class:
@@ -442,15 +660,12 @@ components:
           type: string
         name:
           type: string
-      example:
-        0:
-          id: "barbarian"
+      examples:
+        - id: "barbarian"
           name: "Barbarian"
-        1:
-          id: "druid"
+        - id: "druid"
           name: "Druid"
-        2:
-          id: "monk"
+        - id: "monk"
           name: "Monk"
 
     Monster:
@@ -462,17 +677,23 @@ components:
           type: string
         image:
           type: string
-      example:
-        id: "aboleth"
-        name: "Aboleth"
-        image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
+      examples:
+        - id: "aboleth"
+          name: "Aboleth"
+          image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
+        - id: "ankheg"
+          name: "Ankheg"
+          image: "https://www.dnd5eapi.co/api/images/monsters/ankheg.png"
+        - id: "ape"
+          name: "Ape"
+          image: "https://www.dnd5eapi.co/api/images/monsters/ape.png"
 
     Challenge:
       type: object
       properties:
         id:
-          type: number
-          format: int32
+          type: integer
+          format: int64
         description:
           type: string
         category:
@@ -482,29 +703,29 @@ components:
           format: float
         finished:
           type: boolean
-      example:
-        0:
-          description: "Laufe 5km während des Kampfes"
+      examples:
+        - id: 420
+          description: "Run 5km during the battle"
           category: "Distance"
           progression: 1.0
           finished: true
-        1:
-          description: "Sprinte während des Kampfes (erreiche mindestens 1x 5:00 Pace)"
+        - id: 421
+          description: "Sprint during the battle (reach a pace of at least 5:00 once)"
           category: "Pace"
           progression: 0.0
           finished: false
-        2:
-          description: "Verbrenne 1000 KCal"
+        - id: 422
+          description: "Burn 300 kcal during the battle"
           category: "Calories"
           progression: 0.7
           finished: false
     
-    RoadmapEntry:
+    Battle:
       type: object
       properties:
         id:
-          type: number
-          format: int32
+          type: integer
+          format: int64
         description:
           type: string
         monster:
@@ -521,29 +742,161 @@ components:
           format: float
         finished:
           type: boolean
-      example:
-        id: 1337
-        description: "Watch out, the next monster battle will be hard!"
-        monster:
-          id: "aboleth"
-          name: "Aboleth"
-          image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
-        monster_challenges:
-          - id: 101
-            description: "Laufe 5km während des Kampfes"
-            category: "Distance"
-            progression: 1.0
-            finished: true
-          - id: 102
-            description: "Sprinte während des Kampfes (erreiche mindestens 1x 5:00 Pace)"
-            category: "Pace"
-            progression: 0.0
-            finished: false
-          - id: 103
-            description: "Verbrenne während des Kampfes 300 KCal"
-            category: "Calories"
-            progression: 0.0
-            finished: false
-        total_distance: 25.0
-        progression: 0.6
-        finished: false
+      examples:
+        - id: 1337
+          description: "Watch out, the next monster battle will be hard!"
+          monster:
+            id: "aboleth"
+            name: "Aboleth"
+            image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
+          monster_challenges:
+            - id: 101
+              description: "Run 5km during the battle"
+              category: "Distance"
+              progression: 1.0
+              finished: true
+            - id: 102
+              description: "Sprint during the battle (reach a pace of at least 5:00 once)"
+              category: "Pace"
+              progression: 0.0
+              finished: false
+            - id: 103
+              description: "Burn 300 kcal during the battle"
+              category: "Calories"
+              progression: 0.0
+              finished: false
+          total_distance: 25.0
+          progression: 0.6
+          finished: false
+
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+  
+  responses:
+    InternalServerError:
+      description: An internal server occured and could not be handled.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 500
+            message: "An internal server occured and could not be handled"
+            error: "Internal Server Error"
+
+    UnauthorizedError:
+      description: Unauthorized - Access token is missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 401
+            message: "Unauthorized"
+            error: "Unauthorized"
+
+    ForbiddenError:
+      description: Forbidden - You do not have the necessary permissions.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 403
+            message: "Forbidden resource - Access denied"
+            error: "Forbidden"
+
+    NotFoundError:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 404
+            message: "The requested resource was not found"
+            error: "Not Found"
+
+    ValidationError:
+      description: Validation errors in the submitted data.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 422
+            message: "Validation errors in the submitted data."
+            error: "Unprocessable Content"
+
+    DnDApiError:
+      description: Bad Gateway - Error retrieving data from external DnD API.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 502
+            message: "Error retrieving data from external DnD API"
+            error: "Bad Gateway"
+
+    DnDApiTimeout:
+      description: Gateway Timeout - The external DnD API timed out.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 504
+            message: "The external DnD API timed out."
+            error: "Gateway Timeout"
+    
+    StravaApiError:
+      description: Bad Gateway - Error retrieving data from external Strava API.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 502
+            message: "Error retrieving data from external Strava API"
+            error: "Bad Gateway"
+
+    StravaApiTimeout:
+      description: Gateway Timeout - The external Strava API timed out.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 504
+            message: "The external Strava API timed out"
+            error: "Gateway Timeout"
+    
+    StravaAlreadyConnected:
+      description: User account is already connected.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 409
+            message: "User is already connected with Strava."
+            error: "Conflict"
+
+    StravaUserDataIncomplete:
+      description: Userdata are fragmentary; could not connect.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 422
+            message: "User data are incomplete; could not connect to Strava."
+            error: "Unprocessable Content"
