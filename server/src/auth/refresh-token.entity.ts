@@ -9,6 +9,9 @@ export class RefreshTokenEntity {
     @Column()
     userId!: number;
 
+    @Column({ default: 'unkown'})
+    provider!: string;
+
     @ManyToOne(() => User, user => user.refreshTokens)
     @JoinColumn({ name: 'userId' })
     user!: User;

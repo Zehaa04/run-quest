@@ -45,7 +45,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
     StravaModule,
     ClassesModule,
     MonstersModule,
-    RacesModule
+    RacesModule,
+    StravaModule
   ],
   controllers: [
     AppController,
