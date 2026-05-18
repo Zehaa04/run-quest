@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { RefreshTokenGuard } from './auth/refresh-token.guard';
 import session from 'express-session';
+import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,6 +18,12 @@ async function bootstrap() {
       },
     }),
   );
+
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true, // autoremove non dto fields
+    forbidNonWhitelisted: true,
+    transform: true, // auto cast
+  }));
 
   await app.listen(process.env.PORT ?? 3000);
 }
