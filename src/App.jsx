@@ -10,6 +10,7 @@ import Characters from "./pages/Characters";
 import Monsters from "./pages/Monsters";
 import Challenges from "./pages/Challenges";
 import Profile from "./pages/Profile";
+import WeeklyChallenge from "./pages/WeeklyChallenge";
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/characters" element={<Characters />} />
         <Route path="/monsters" element={<Monsters />} />
         <Route path="/challenges" element={<Challenges />} />
+        <Route path="/weekly-challenge" element={<WeeklyChallenge />} />
         <Route path="/profile" element={<Profile />} />
 
       </Routes>

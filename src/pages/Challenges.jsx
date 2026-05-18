@@ -15,6 +15,7 @@ export default function Page() {
             <SidebarItem text="Characters" to="/characters" />
             <SidebarItem text="Monsters" to="/monsters" />
             <SidebarItem text="Challenges" to="/challenges" active />
+            <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
             <SidebarItem text="Profile" to="/profile" />
           </nav>
         </aside>
@@ -103,20 +104,6 @@ export default function Page() {
                 <p className="text-gray-400 text-sm">
                   Complete one more challenge to defeat this boss.
                 </p>
-              </div>
-
-              <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
-                <h2 className="text-2xl font-semibold mb-6">
-                  Weekly Challenge
-                </h2>
-
-                <ChallengeItem
-                  title="Run 25 km this week"
-                  description="Complete a total weekly distance of 25 kilometers."
-                  progress="12.4 / 25 km"
-                  width="w-1/2"
-                  status="In Progress"
-                />
               </div>
             </div>
           </div>

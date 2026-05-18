@@ -39,6 +39,8 @@ export default function Characters() {
               text="Challenges"
               to="/challenges"
             />
+            
+            <SidebarItem text="Weekly Challenge" to="/weekly-challenge"/>
 
             <SidebarItem
               text="Profile"

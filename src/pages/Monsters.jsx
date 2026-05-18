@@ -15,6 +15,7 @@ export default function Page() {
             <SidebarItem text="Characters" to="/characters" />
             <SidebarItem text="Monsters" to="/monsters" active />
             <SidebarItem text="Challenges" to="/challenges" />
+            <SidebarItem text="Weekly Challenge" to="/weekly-challenge"/>
             <SidebarItem text="Profile" to="/profile" />
           </nav>
         </aside>
