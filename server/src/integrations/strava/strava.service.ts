@@ -105,15 +105,41 @@ export class StravaService {
     }
   }
 
+  private getHeaders(accessToken: string) {
+    return {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    };
+  }
+
   async getAthleteActivities(userId: number, page = 1, perPage = 30): Promise<any[]> {
     return this.makeAuthenticatedRequest(userId, async (accessToken) => {
       const activities = await firstValueFrom(
         this.httpService.get('https://www.strava.com/api/v3/athlete/activities', {
-          headers: { Authorization: `Bearer ${accessToken}` },
+          ...this.getHeaders(accessToken),
           params: { page, per_page: perPage }
         })
       );
-      return activities.data;
+      
+      // Filter runs and format data
+      const runs = activities.data.filter((activity: any) => activity.type === 'Run');
+      
+      const formattedRuns = runs.map((run: any) => ({
+        id: run.id,
+        name: run.name,
+        start_date_local: run.start_date_local,
+        distance: run.distance,
+        moving_time: run.moving_time,
+        total_elevation_gain: run.total_elevation_gain,
+        athlete_count: run.athlete_count,
+        average_speed: run.average_speed,
+        max_speed: run.max_speed,
+        average_cadence: run.average_cadence,
+        has_heartrate: run.has_heartrate,
+        average_heartrate: run.average_heartrate,
+        max_heartrate: run.max_heartrate,
+      }));
+      
+      return formattedRuns;
     });
   }
 
@@ -121,7 +147,7 @@ export class StravaService {
     return this.makeAuthenticatedRequest(userId, async (accessToken) => {
       const athlete = await firstValueFrom(
         this.httpService.get('https://www.strava.com/api/v3/athlete', {
-          headers: { Authorization: `Bearer ${accessToken}` }
+          ...this.getHeaders(accessToken)
         })
       );
       return athlete.data;
@@ -132,7 +158,7 @@ export class StravaService {
     return this.makeAuthenticatedRequest(userId, async (accessToken) => {
       const activity = await firstValueFrom(
         this.httpService.get(`https://www.strava.com/api/v3/activities/${activityId}`, {
-          headers: { Authorization: `Bearer ${accessToken}` }
+          ...this.getHeaders(accessToken)
         })
       );
       return activity.data;
@@ -143,7 +169,7 @@ export class StravaService {
     return this.makeAuthenticatedRequest(userId, async (accessToken) => {
       const stats = await firstValueFrom(
         this.httpService.get(`https://www.strava.com/api/v3/athletes/${athleteId}/stats`, {
-          headers: { Authorization: `Bearer ${accessToken}` }
+          ...this.getHeaders(accessToken)
         })
       );
       return stats.data;
