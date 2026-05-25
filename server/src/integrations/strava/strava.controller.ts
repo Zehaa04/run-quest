@@ -1,4 +1,3 @@
-// src/integrations/strava/strava.controller.ts
 import { Controller, Get, Query, Res, HttpStatus, UseGuards, Req } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { StravaService } from './strava.service';
