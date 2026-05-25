@@ -1,4 +1,4 @@
-// src/integrations/strava/strava-token.service.ts
+
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -8,17 +8,84 @@ import * as crypto from 'crypto';
 
 @Injectable()
 export class StravaTokenService {
+  private readonly ENCRYPTION_KEY: string;
+  private readonly IV_LENGTH = 16;
+
+  private accessTokenCache: Map<number, { token: string; expiresAt: Date }> = new Map();
+
   constructor(
     @InjectRepository(RefreshTokenEntity)
     private refreshTokenRepository: Repository<RefreshTokenEntity>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
-  ) {}
+  ) {
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      throw new Error('JWT_SECRET must be set');
+    }
+    
+    this.ENCRYPTION_KEY = crypto
+      .createHash('sha256')
+      .update(jwtSecret)
+      .digest('hex');
+    
+    console.log('Encryption key generated from JWT_SECRET');
+  }
 
-  private stravaMetadata: Map<number, { 
-    accessToken: string; 
-    athleteData: any 
-  }> = new Map();
+  private encrypt(text: string): string {
+    const iv = crypto.randomBytes(this.IV_LENGTH);
+    const cipher = crypto.createCipheriv(
+      'aes-256-cbc',
+      Buffer.from(this.ENCRYPTION_KEY, 'hex'),
+      iv
+    );
+    let encrypted = cipher.update(text, 'utf8');
+    encrypted = Buffer.concat([encrypted, cipher.final()]);
+    return iv.toString('hex') + ':' + encrypted.toString('hex');
+  }
+
+  private decrypt(text: string): string {
+    const textParts = text.split(':');
+    if (textParts.length < 2) {
+      throw new Error('Invalid encrypted text format');
+    }
+    
+    const ivHex = textParts[0];
+    const encryptedTextHex = textParts.slice(1).join(':');
+    
+    if (!ivHex || !encryptedTextHex) {
+      throw new Error('Invalid encrypted text format');
+    }
+    
+    const iv = Buffer.from(ivHex, 'hex');
+    const encryptedText = Buffer.from(encryptedTextHex, 'hex');
+    const decipher = crypto.createDecipheriv(
+      'aes-256-cbc',
+      Buffer.from(this.ENCRYPTION_KEY, 'hex'),
+      iv
+    );
+    let decrypted = decipher.update(encryptedText);
+    decrypted = Buffer.concat([decrypted, decipher.final()]);
+    return decrypted.toString();
+  }
+
+  private cacheAccessToken(userId: number, accessToken: string, expiresIn: number): void {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + expiresIn);
+    this.accessTokenCache.set(userId, { token: accessToken, expiresAt });
+  }
+
+  private getCachedAccessToken(userId: number): string | null {
+    const cached = this.accessTokenCache.get(userId);
+    if (!cached) return null;
+    
+    if (cached.expiresAt > new Date()) {
+      return cached.token;
+    }
+    
+    this.accessTokenCache.delete(userId);
+    return null;
+  }
 
   async saveStravaToken(tokenData: any, userIdFromJwt: number): Promise<{ user: User; token: RefreshTokenEntity }> {
     const athlete = tokenData.athlete;
@@ -31,11 +98,12 @@ export class StravaTokenService {
       throw new Error(`User with ID ${userIdFromJwt} not found. Please login first.`);
     }
     
-    user.firstName = athlete.firstname;
-    user.lastName = athlete.lastname;
-    user.picture = athlete.profile;
-    await this.userRepository.save(user);
-    //console.log(`✏️ User aktualisiert: ID ${user.id} - ${user.firstName} ${user.lastName} mit Strava verbunden`);
+    if (!user.firstName && athlete.firstname) {
+      user.firstName = athlete.firstname;
+      user.lastName = athlete.lastname;
+      user.picture = athlete.profile;
+      await this.userRepository.save(user);
+    }
 
     const expiresAt = new Date();
     expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
@@ -47,45 +115,69 @@ export class StravaTokenService {
       }
     });
 
-    const hashedRefreshToken = crypto
-      .createHash('sha256')
-      .update(tokenData.refresh_token)
-      .digest('hex');
+    const encryptedRefreshToken = this.encrypt(tokenData.refresh_token);
 
     if (!stravaToken) {
       stravaToken = this.refreshTokenRepository.create({
         userId: user.id,
         provider: 'strava',
-        hashedToken: hashedRefreshToken,
+        hashedToken: encryptedRefreshToken,
         expiresAt: expiresAt,
       });
     } else {
-      stravaToken.hashedToken = hashedRefreshToken;
+      stravaToken.hashedToken = encryptedRefreshToken;
       stravaToken.expiresAt = expiresAt;
     }
 
     const savedToken = await this.refreshTokenRepository.save(stravaToken);
     
-    await this.storeStravaMetadata(user.id, {
-      accessToken: tokenData.access_token,
-      athleteData: tokenData.athlete
-    });
+    this.cacheAccessToken(user.id, tokenData.access_token, tokenData.expires_in);
     
     return { user, token: savedToken };
   }
 
-  async storeStravaMetadata(userId: number, metadata: any): Promise<void> {
-    this.stravaMetadata.set(userId, metadata);
+  async getStravaTokens(userId: number): Promise<{ accessToken: string | null; refreshToken: string | null }> {
+    let accessToken = this.getCachedAccessToken(userId);
+    
+    if (!accessToken) {
+      const refreshTokenRecord = await this.refreshTokenRepository.findOne({
+        where: { userId, provider: 'strava' }
+      });
+      
+      if (!refreshTokenRecord || !refreshTokenRecord.hashedToken) {
+        return { accessToken: null, refreshToken: null };
+      }
+      
+      const refreshToken = this.decrypt(refreshTokenRecord.hashedToken);
+      return { accessToken: null, refreshToken };
+    }
+    
+    return { accessToken, refreshToken: null };
   }
 
-  async getStravaMetadata(userId: number): Promise<{ 
-    accessToken: string; 
-    athleteData: any 
-  } | undefined> {
-    return this.stravaMetadata.get(userId);
+  async updateAccessTokenInCache(userId: number, newAccessToken: string, expiresIn: number): Promise<void> {
+    this.cacheAccessToken(userId, newAccessToken, expiresIn);
   }
 
-  async getRefreshToken(userId: number): Promise<RefreshTokenEntity | null> {
+  async updateRefreshToken(userId: number, newRefreshToken: string, expiresIn: number): Promise<void> {
+    const token = await this.refreshTokenRepository.findOne({
+      where: { userId, provider: 'strava' }
+    });
+    
+    if (!token) {
+      throw new Error('No Strava token found for user');
+    }
+    
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + expiresIn);
+    
+    token.hashedToken = this.encrypt(newRefreshToken);
+    token.expiresAt = expiresAt;
+    
+    await this.refreshTokenRepository.save(token);
+  }
+
+  async getRefreshTokenRecord(userId: number): Promise<RefreshTokenEntity | null> {
     return await this.refreshTokenRepository.findOne({
       where: { 
         userId: userId, 
@@ -94,10 +186,11 @@ export class StravaTokenService {
     });
   }
 
-  async isTokenValid(userId: number): Promise<boolean> {
-    const token = await this.getRefreshToken(userId);
-    if (!token) return false;
-    return token.expiresAt > new Date();
+  async isStravaConnected(userId: number): Promise<boolean> {
+    const token = await this.refreshTokenRepository.findOne({
+      where: { userId, provider: 'strava' }
+    });
+    return !!token;
   }
 
   async getUserByEmail(email: string): Promise<User | null> {
