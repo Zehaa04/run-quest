@@ -87,7 +87,25 @@ export class StravaService {
       })
     );
 
-    return activities.data;
+    const runs = activities.data.filter((activity: any) => activity.type === 'Run');
+
+    const formattedRuns = runs.map((run: any) => ({
+      id: run.id,
+      name: run.name, 
+      start_date_local: run.start_date_local,
+      distance: run.distance, 
+      moving_time: run.moving_time,
+      total_elevation_gain: run.total_elevation_gain,
+      athlete_count: run.athlete_count,
+      average_speed: run.average_speed,
+      max_speed: run.max_speed,
+      average_cadence: run.average_cadence,
+      has_heartrate: run.has_heartrate,
+      average_heartrate: run.average_heartrate,
+      max_heartrate: run.max_heartrate,
+    }));
+
+    return formattedRuns;
   }
 
   async getAthlete(userId: number): Promise<any> {

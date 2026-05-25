@@ -39,6 +39,7 @@ export class AuthService {
             userId: user.id,
             hashedToken: hashedRefreshToken,
             expiresAt,
+            provider: 'local'
         });
         await this.refreshTokenRepository.save(refreshTokenEntity);
 
@@ -54,6 +55,7 @@ export class AuthService {
         const validTokens = await this.refreshTokenRepository.find({
             where: {
                 userId: user.sub,
+                provider: 'local',
                 expiresAt: MoreThan(new Date()),
             },
         });
