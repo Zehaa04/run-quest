@@ -1,6 +1,39 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function Characters() {
+
+  const [character, setCharacter] = useState(null);
+
+  useEffect(() => {
+    fetch("http://127.0.0.1:4010/characters", {
+      headers: {
+        Authorization: "Bearer mock-token",
+      },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch characters");
+        }
+
+        return res.json();
+      })
+      .then((data) => {
+        setCharacter(data[0]);
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+  }, []);
+
+  if (!character) {
+    return (
+      <div className="min-h-screen bg-darkBg text-white flex items-center justify-center">
+        Loading character...
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-darkBg text-white">
 
@@ -14,15 +47,8 @@ export default function Characters() {
 
           <nav className="space-y-2">
 
-            <SidebarItem
-              text="Dashboard"
-              to="/dashboard"
-            />
-
-            <SidebarItem
-              text="Activities"
-              to="/activities"
-            />
+            <SidebarItem text="Dashboard" to="/dashboard" />
+            <SidebarItem text="Activities" to="/activities" />
 
             <SidebarItem
               text="Characters"
@@ -30,22 +56,10 @@ export default function Characters() {
               active
             />
 
-            <SidebarItem
-              text="Monsters"
-              to="/monsters"
-            />
-
-            <SidebarItem
-              text="Challenges"
-              to="/challenges"
-            />
-            
-            <SidebarItem text="Weekly Challenge" to="/weekly-challenge"/>
-
-            <SidebarItem
-              text="Profile"
-              to="/profile"
-            />
+            <SidebarItem text="Monsters" to="/monsters" />
+            <SidebarItem text="Challenges" to="/challenges" />
+            <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
+            <SidebarItem text="Profile" to="/profile" />
 
           </nav>
 
@@ -61,12 +75,12 @@ export default function Characters() {
                 Home / Characters
               </p>
 
-              <h1 className="text-5xl font-bold mt-2">
-                Ranger
+              <h1 className="text-5xl font-bold mt-2 uppercase">
+                {character.class.name}
               </h1>
 
               <p className="text-accent text-lg mt-2">
-                Level 8
+                {character.race.name}
               </p>
 
             </div>
@@ -83,12 +97,15 @@ export default function Characters() {
           <div className="mb-10">
 
             <div className="flex justify-between mb-2 text-sm text-gray-300">
-              <span>XP Progress</span>
-              <span>3450 / 4200 XP</span>
+              <span>Roadmap Progress</span>
+              <span>Level {character.roadmap_level}</span>
             </div>
 
             <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden">
-              <div className="bg-accent h-3 w-4/5 rounded-full"></div>
+              <div
+                className="bg-accent h-3 rounded-full"
+                style={{ width: `${character.roadmap_level * 3}%` }}
+              ></div>
             </div>
 
           </div>
@@ -98,42 +115,29 @@ export default function Characters() {
             <div className="lg:col-span-2 bg-darkSurface rounded-2xl p-8 shadow-lg">
 
               <h2 className="text-2xl font-semibold mb-8">
-                Attributes & Stats
+                Character Details
               </h2>
 
-              <div className="grid md:grid-cols-3 gap-8">
+              <div className="grid md:grid-cols-2 gap-8">
 
                 <StatGroup
-                  title="Attributes"
+                  title="General"
                   stats={[
-                    ["Strength", "14"],
-                    ["Dexterity", "18"],
-                    ["Constitution", "15"],
-                    ["Intelligence", "12"],
-                    ["Wisdom", "16"],
-                    ["Charisma", "10"],
-                  ]}
-                />
-
-                <StatGroup
-                  title="Combat"
-                  stats={[
-                    ["HP", "120 / 120"],
-                    ["Attack", "22"],
-                    ["Defense", "18"],
-                    ["Speed", "6.5 m/s"],
-                    ["Stamina", "85 / 100"],
-                    ["Crit Chance", "12%"],
+                    ["ID", character.id],
+                    ["Name", character.name],
+                    ["Race", character.race.name],
+                    ["Class", character.class.name],
+                    ["Active", character.active ? "Yes" : "No"],
                   ]}
                 />
 
                 <StatGroup
                   title="Progress"
                   stats={[
-                    ["Level", "8"],
-                    ["XP", "3450 / 4200"],
+                    ["Roadmap Level", character.roadmap_level],
+                    ["Status", character.active ? "Active" : "Inactive"],
+                    ["Battles Won", "14"],
                     ["Distance", "256 km"],
-                    ["Total Runs", "32"],
                     ["Quests", "24 / 48"],
                   ]}
                 />
@@ -149,7 +153,7 @@ export default function Characters() {
               </h2>
 
               <img
-                src="/character.jpg"
+                src={`/src/assets/characters/female_${character.race.id}_${character.class.id}.png`}
                 alt="character"
                 className="w-full h-[500px] object-cover rounded-xl border border-white/10"
               />
@@ -197,12 +201,12 @@ export default function Characters() {
                 />
 
                 <ActivityItem
-                  text="Leveled Up to Level 8"
+                  text="Leveled Up Character"
                   time="2 days ago"
                 />
 
                 <ActivityItem
-                  text="Earned Achievement: Trail Explorer"
+                  text="Unlocked New Equipment"
                   time="5 days ago"
                 />
 

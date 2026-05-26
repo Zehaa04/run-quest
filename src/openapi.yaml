@@ -73,6 +73,8 @@ paths:
 
     get:
       summary: Get all users
+      security:
+      - providerOAuth: [openid, profile, email]
       responses:
         "200":
           description: List of users
@@ -90,6 +92,8 @@ paths:
   /users/{userId}:
     get:
       summary: Get a specific user
+      security:
+      - providerOAuth: [openid, profile, email]
       parameters:
         - name: userId
           in: path
@@ -121,6 +125,8 @@ paths:
       
     patch:
       summary: Update User Profile
+      security:
+      - providerOAuth: [openid, profile, email]
       parameters:
         - name: userId
           in: path
@@ -161,6 +167,8 @@ paths:
   /activities:
     get:
       summary: Get activities from Strava
+      security:
+      - providerOAuth: [openid, profile, email]
       responses:
         "200":
           description: List of activities
@@ -182,6 +190,8 @@ paths:
   /strava_connect:
     post:
       summary: Get url to strava to connect strava account
+      security:
+      - providerOAuth: [openid, profile, email]
       responses:
         "200":
           description: Url to strava connect
@@ -244,6 +254,8 @@ paths:
   /characters:
     post:
       summary: Create a character
+      security:
+      - providerOAuth: [openid, profile, email]
       requestBody:
         required: true
         content:
@@ -274,6 +286,8 @@ paths:
 
     get:
       summary: Get all characters belonging to the authenticated user
+      security:
+      - providerOAuth: [openid, profile, email]
       responses:
         "200":
           description: List of characters owned by the user.
@@ -291,6 +305,8 @@ paths:
   /characters/{characterId}:
     get:
       summary: Get a specific character if owned by authenticated user
+      security:
+      - providerOAuth: [openid, profile, email]
       parameters:
         - name: characterId
           in: path
@@ -313,6 +329,8 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "401":
           $ref: '#/components/responses/UnauthorizedError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
         "404":
           $ref: '#/components/responses/NotFoundError'
         "500":
@@ -373,6 +391,8 @@ paths:
   /storyline:
     get:
       summary: Get roadmap of Monster battles (completed + current)
+      security:
+      - providerOAuth: [openid, profile, email]
       responses:
         "200":
           description: List of roadmap entries
@@ -392,6 +412,8 @@ paths:
   /storyline/{battleId}:
     get:
       summary: Get 3 challenges to fight Monster
+      security:
+      - providerOAuth: [openid, profile, email]
       parameters:
         - name: battleId
           in: path
@@ -426,6 +448,8 @@ paths:
   /storyline/{battleId}/{challengeId}:
     post:
       summary: Complete monster challenge
+      security:
+      - providerOAuth: [openid, profile, email]
       parameters:
         - name: battleId
           in: path
@@ -470,6 +494,8 @@ paths:
   /weekly_challenges:
     get:
       summary: Get weekly challenges
+      security:
+      - providerOAuth: [openid, profile, email]
       responses:
         "200":
           description: List of challenges
@@ -525,6 +551,8 @@ components:
         username:
           type: string
           readOnly: true
+        sex:
+          type: string
         athlete_level:
           type: integer
           format: int64
@@ -900,3 +928,15 @@ components:
             statusCode: 422
             message: "User data are incomplete; could not connect to Strava."
             error: "Unprocessable Content"
+  
+  securitySchemes:
+    providerOAuth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://accounts.google.com/o/oauth2/v2/auth
+          tokenUrl: https://oauth2.googleapis.com/token
+          scopes:
+            openid: OpenID Connect
+            profile: Profildaten
+            email: E-Mail-Adresse
