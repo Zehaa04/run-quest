@@ -16,6 +16,9 @@ export class Character {
   name!: string;
 
   @Column()
+  sex!: string;
+
+  @Column()
   race!: string;
 
   @Column()

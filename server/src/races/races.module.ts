@@ -6,6 +6,7 @@ import { DndModule } from 'src/integrations/dnd/dnd.module';
 @Module({
   imports: [DndModule],
   providers: [RacesService],
-  controllers: [RacesController]
+  controllers: [RacesController],
+  exports: [RacesService],
 })
 export class RacesModule { }

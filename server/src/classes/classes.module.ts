@@ -7,5 +7,6 @@ import { ClassesService } from './classes.service';
     imports: [DndModule],
     controllers: [ClassesController],
     providers: [ClassesService],
+    exports: [ClassesService],
 })
 export class ClassesModule { }

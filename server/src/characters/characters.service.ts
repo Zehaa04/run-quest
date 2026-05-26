@@ -25,7 +25,7 @@ export class CharactersService {
       ...dto,
       userId: userId,
       active: true,
-      image: 'placeholder'
+      image: dto.sex + '_' + dto.race + '_' + dto.class + '.png'
     });
 
     return this.characterRepository.save(newCharacter);
