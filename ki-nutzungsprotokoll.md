@@ -1,0 +1,53 @@
+# KI-Nutzungsprotokoll zur Studienarbeit
+
+## Angaben zur Arbeit
+
+- Gruppenname:
+- Titel der Studienarbeit:
+- KI genutzt: ja / nein
+- Verwendete KI-Werkzeuge:
+
+Wenn keine KI genutzt wurde, reicht hier die Angabe "nein". In diesem Fall müssen die folgenden Abschnitte nicht ausgefüllt werden.
+
+## Kurz-Erklärung
+
+Dieses Protokoll wird als Markdown-Datei im Git-Repository der Gruppe geführt.
+Wesentliche KI-Nutzungen werden hier kurz und zeitnah dokumentiert.
+Die Nachvollziehbarkeit über Versionen ergibt sich aus der Git-Historie dieser Datei.
+
+Für diese Studienarbeit wurden KI-Werkzeuge als Unterstützung verwendet.
+Die wesentlichen Nutzungen sind unten dokumentiert.
+Alle übernommenen Inhalte wurden fachlich geprüft, bei Bedarf angepasst und in die Arbeit eigenverantwortlich integriert.
+
+## Übersicht der KI-Nutzung
+
+Tragen Sie hier die wesentlichen Nutzungen ein.
+Wenn ähnliche Nutzungen in engem Zusammenhang stehen, können Sie sie zusammenfassen.
+Pflegen Sie das Protokoll möglichst zeitnah, damit die Git-Historie die Entwicklung nachvollziehbar macht. Nutzen Sie KI, um Ihren Promtverlauf entsprechnd dieser Vorlage festzuhalten.  
+
+| Datum      | Anwender der KI | Werkzeug | Nutzung kurz beschrieben                                                                                                                                                                                 | Übernahme und Anpassung kurz beschrieben                                                                                                                                                                                                                                                                   |
+| ---------- | --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12.05.2026 | Jan Schrutka    | Gemini   | Ziel: Implementierung eines sicheren Google OAuth2-Flows mit PKCE in NestJS. Input: Vorhandene User-Entities und Fragen zur Absicherung gegen Token-Injection sowie Fehlerbehebung bei Middleware-Typen. | Lieferung: Code für `JwtStrategy`, PKCE-Konfiguration in der `GoogleStrategy` und Session-Middleware. Prüfung: Die PKCE-Logik wurde auf Konformität mit OAuth 2.1 geprüft. Die Typisierungsfehler in der `main.ts` wurden manuell durch Anpassung der Import-Logik behoben. Einbau: `src/auth/`, `main.ts` |
+|            |                 |          |                                                                                                                                                                                                          |                                                                                                                                                                                                                                                                                                            |
+|            |                 |          |                                                                                                                                                                                                          |                                                                                                                                                                                                                                                                                                            |
+|            |                 |          |                                                                                                                                                                                                          |                                                                                                                                                                                                                                                                                                            |
+
+## Optionale ergänzende Hinweise
+
+Hier können Sie bei Bedarf kurz ergänzen,
+- wie Sie mit fehlerhaften KI-Antworten umgegangen sind,
+- welche Vorschläge Sie bewusst verworfen haben,
+- in welchen Fällen die KI nur als Sparringspartner diente.
+
+**zu 12.05.2026**
+- **Fehlerbehebung:** Bei der Einbindung der `express-session` Middleware gab es Typisierungs-Konflikte („This expression is not callable“). Der Vorschlag der KI musste durch einen manuellen Wechsel auf den Namespace-Import bzw. CommonJS-Require-Stil korrigiert werden, um die Lauffähigkeit unter TypeScript sicherzustellen.
+- **Verworfene Vorschläge:** Ein initialer Vorschlag zum rein statischen JWT-Check wurde verworfen und stattdessen eine Datenbank-gestützte Validierung in der `JwtStrategy` implementiert, um eine höhere Datenkonsistenz für die nachfolgende Monster-Modul-Entwicklung zu gewährleisten.
+- **Kritische Prüfung:** Die von der KI vorgeschlagenen Log-Level und der Umgang mit sensiblen Daten (Google `accessToken` in der Datenbank-Entity) wurden kritisch hinterfragt. Es wurde die Entscheidung getroffen, sensible Felder mittels Transformationen vor der API-Ausgabe zu schützen, um die Datensicherheit zu erhöhen.
+
+## Eigenständigkeit und Verantwortung
+
+Wir bestätigen, dass die KI-Nutzung in dieser Arbeit vollständig und nach bestem Wissen dokumentiert wurde.
+Wir übernehmen die Verantwortung für die fachliche Richtigkeit, die Auswahl der übernommenen Inhalte und die gesamte abgegebene Arbeit.
+
+- Datum:
+- Gruppenname:
