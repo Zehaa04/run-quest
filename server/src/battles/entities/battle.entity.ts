@@ -1,0 +1,30 @@
+import { Character } from 'src/characters/entities/Character.entity';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+
+@Entity()
+export class Battle {
+  @PrimaryGeneratedColumn()
+  id!: number;
+
+  @Column({ name: 'character_id' })
+  characterId!: number;
+
+  @ManyToOne(() => Character, character => character.battles)
+  @JoinColumn({ name: 'character_id' })
+  character!: Character;
+
+  @Column({ name: 'monster_id' })
+  monsterId!: string;
+
+  @Column({ type: 'text' })
+  description!: string;
+
+  @Column({ type: 'float' })
+  total_distance!: number;
+
+  @Column({ type: 'float', default: 0 })
+  progression!: number;
+
+  @Column({ type: 'boolean', default: false })
+  finished!: boolean;
+}
