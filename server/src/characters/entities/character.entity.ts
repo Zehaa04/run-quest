@@ -1,5 +1,6 @@
 import { User } from 'src/auth/user.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne } from 'typeorm';
+import { Battle } from 'src/battles/entities/battle.entity';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany } from 'typeorm';
 
 @Entity()
 export class Character {
@@ -11,6 +12,9 @@ export class Character {
   
   @ManyToOne(() => User, user => user.characters)
   user!: User;
+
+  @OneToMany(() => Battle, battle => battle.character)
+  battles!: Battle;
 
   @Column()
   name!: string;

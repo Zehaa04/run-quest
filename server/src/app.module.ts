@@ -46,6 +46,7 @@ import { CacheModule } from '@nestjs/cache-manager';
     MonstersModule,
     RacesModule,
     CharactersModule,
+    //ActivitiesModule,
   ],
   controllers: [
     AppController

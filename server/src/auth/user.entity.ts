@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { RefreshTokenEntity } from './refresh-token.entity';
 import { Character } from 'src/characters/entities/character.entity';
+import { Activity } from 'src/activities/entity/activity.entity';
 
 @Entity('users')
 export class User {
@@ -24,4 +25,7 @@ export class User {
 
   @OneToMany(() => Character, character => character.userId)
   characters!: Character[];
+
+  @OneToMany(() => Activity, activity => activity.userId)
+  activities!: Activity[];
 }

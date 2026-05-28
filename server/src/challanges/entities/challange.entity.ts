@@ -1,4 +1,4 @@
-import { Battle } from 'src/battles/entities/Battle.entity';
+import { Battle } from 'src/battles/entities/battle.entity';
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
 
 @Entity()

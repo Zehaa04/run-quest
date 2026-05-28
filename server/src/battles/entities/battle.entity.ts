@@ -1,4 +1,5 @@
-import { Character } from 'src/characters/entities/Character.entity';
+import { Challenge } from 'src/challanges/entities/challange.entity';
+import { Character } from 'src/characters/entities/character.entity';
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
 
 @Entity()
@@ -12,6 +13,9 @@ export class Battle {
   @ManyToOne(() => Character, character => character.battles)
   @JoinColumn({ name: 'character_id' })
   character!: Character;
+
+  @ManyToOne(() => Challenge, challenge => challenge.battle)
+  challenges!: Challenge;
 
   @Column({ name: 'monster_id' })
   monsterId!: string;
