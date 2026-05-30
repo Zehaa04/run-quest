@@ -14,4 +14,11 @@ export class MonstersService {
     const data = await this.dndApi.fetchMonsterById(monsterId);
     return data;
   }
+
+  async getRandomMonster() {
+    const monsters = await this.dndApi.fetchMonsters();
+    const randomMonsterindex = Math.floor(Math.random() * monsters['count']);
+    
+    return monsters['results'][randomMonsterindex];
+  }
 }

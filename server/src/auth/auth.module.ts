@@ -7,13 +7,13 @@ import { AuthController } from './auth.controller';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { RefreshTokenEntity } from './refresh-token.entity';
+import { RefreshToken } from './refresh-token.entity';
 import { AuthService } from './auth.service';
 import { RefreshTokenStrategy } from './refresh-token.strategy';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, RefreshTokenEntity]),
+    TypeOrmModule.forFeature([User, RefreshToken]),
     ConfigModule,
     PassportModule,
     JwtModule.registerAsync({

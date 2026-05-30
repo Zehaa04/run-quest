@@ -31,8 +31,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         if (!user) {
             user = this.userRepository.create({
                 email,
-                firstName: name.givenName,
-                lastName: name.familyName,
+                first_name: name.givenName,
+                last_name: name.familyName,
                 picture: photos[0].value,
             });
             await this.userRepository.save(user);

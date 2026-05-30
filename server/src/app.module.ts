@@ -11,6 +11,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CharactersModule } from './characters/characters.module';
 import { CacheModule } from '@nestjs/cache-manager';
+import { RoadmapModule } from './roadmap/roadmap.module';
+import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
+import { BattlesModule } from './battles/battles.module';
 
 @Module({
   imports: [
@@ -31,6 +34,7 @@ import { CacheModule } from '@nestjs/cache-manager';
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
         synchronize: true, //false in prod
         timezone: 'Europe/Berlin',
+        namingStrategy: new SnakeNamingStrategy(),
       }),
     }),
 
@@ -46,7 +50,8 @@ import { CacheModule } from '@nestjs/cache-manager';
     MonstersModule,
     RacesModule,
     CharactersModule,
-    //ActivitiesModule,
+    RoadmapModule,
+    BattlesModule,
   ],
   controllers: [
     AppController

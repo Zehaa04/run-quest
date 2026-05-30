@@ -1,24 +1,23 @@
-import { Challenge } from 'src/challanges/entities/challange.entity';
-import { Character } from 'src/characters/entities/character.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Challenge } from 'src/challenge/entities/challenge.entity';
+import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany } from 'typeorm';
 
 @Entity()
 export class Battle {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ name: 'character_id' })
-  characterId!: number;
+  @Column()
+  level!: number;
 
-  @ManyToOne(() => Character, character => character.battles)
-  @JoinColumn({ name: 'character_id' })
-  character!: Character;
-
-  @ManyToOne(() => Challenge, challenge => challenge.battle)
+  @OneToMany(() => Challenge, challenge => challenge.battle)
   challenges!: Challenge;
 
-  @Column({ name: 'monster_id' })
-  monsterId!: string;
+  @ManyToOne(() => Roadmap, roadmap => roadmap.current_battle)
+  roadmap!: Roadmap;
+
+  @Column()
+  monster_id!: string;
 
   @Column({ type: 'text' })
   description!: string;
@@ -31,4 +30,10 @@ export class Battle {
 
   @Column({ type: 'boolean', default: false })
   finished!: boolean;
+
+  @CreateDateColumn()
+  created_at!: Date;
+
+  @UpdateDateColumn()
+  updated_at!: Date;
 }

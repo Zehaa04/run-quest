@@ -17,8 +17,11 @@ export class CharactersController {
   }
 
   @Get()
-  findAll() {
-    return this.charactersService.findAll();
+  @UseGuards(JwtAuthGuard)
+  findAll(@Req() req) {
+    const userId = req.user.id;
+
+    return this.charactersService.findAll(userId);
   }
 
   @Get(':id')

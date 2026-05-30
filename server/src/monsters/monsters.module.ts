@@ -7,5 +7,6 @@ import { MonstersService } from './monsters.service';
   imports: [DndModule],
   controllers: [MonstersController],
   providers: [MonstersService],
+  exports: [MonstersService],
 })
-export class MonstersModule {}
+export class MonstersModule { }

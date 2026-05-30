@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { RefreshTokenEntity } from '../../auth/refresh-token.entity';
+import { RefreshToken } from '../../auth/refresh-token.entity';
 import { User } from '../../auth/user.entity';
 import * as crypto from 'crypto';
 
@@ -13,10 +13,8 @@ export class StravaTokenService {
   private accessTokenCache: Map<number, { token: string; expiresAt: Date }> = new Map();
 
   constructor(
-    @InjectRepository(RefreshTokenEntity)
-    private refreshTokenRepository: Repository<RefreshTokenEntity>,
-    @InjectRepository(User)
-    private userRepository: Repository<User>,
+    @InjectRepository(RefreshToken) private refreshTokenRepository: Repository<RefreshToken>,
+    @InjectRepository(User) private userRepository: Repository<User>,
   ) {
     const jwtSecret = process.env.JWT_SECRET;
     if (!jwtSecret) {
@@ -86,7 +84,7 @@ export class StravaTokenService {
     return null;
   }
 
-  async saveStravaToken(tokenData: any, userIdFromJwt: number): Promise<{ user: User; token: RefreshTokenEntity }> {
+  async saveStravaToken(tokenData: any, userIdFromJwt: number): Promise<{ user: User; token: RefreshToken }> {
     const athlete = tokenData.athlete;
     
     let user = await this.userRepository.findOne({ 
@@ -96,10 +94,15 @@ export class StravaTokenService {
     if (!user) {
       throw new Error(`User with ID ${userIdFromJwt} not found. Please login first.`);
     }
+
+    if (!user.strava_id && athlete.id) {
+      user.strava_id = athlete.id;
+      await this.userRepository.save(user);
+    }
     
-    if (!user.firstName && athlete.firstname) {
-      user.firstName = athlete.firstname;
-      user.lastName = athlete.lastname;
+    if (!user.first_name && athlete.firstname) {
+      user.first_name = athlete.firstname;
+      user.last_name = athlete.lastname;
       user.picture = athlete.profile;
       await this.userRepository.save(user);
     }
@@ -108,8 +111,8 @@ export class StravaTokenService {
     expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
 
     let stravaToken = await this.refreshTokenRepository.findOne({
-      where: { 
-        userId: user.id, 
+      where: {
+        user: { id: user.id },
         provider: 'strava' 
       }
     });
@@ -118,14 +121,14 @@ export class StravaTokenService {
 
     if (!stravaToken) {
       stravaToken = this.refreshTokenRepository.create({
-        userId: user.id,
+        user: { id: user.id },
         provider: 'strava',
-        hashedToken: encryptedRefreshToken,
-        expiresAt: expiresAt,
+        hashed_token: encryptedRefreshToken,
+        expires_at: expiresAt,
       });
     } else {
-      stravaToken.hashedToken = encryptedRefreshToken;
-      stravaToken.expiresAt = expiresAt;
+      stravaToken.hashed_token = encryptedRefreshToken;
+      stravaToken.expires_at = expiresAt;
     }
 
     const savedToken = await this.refreshTokenRepository.save(stravaToken);
@@ -140,14 +143,17 @@ export class StravaTokenService {
     
     if (!accessToken) {
       const refreshTokenRecord = await this.refreshTokenRepository.findOne({
-        where: { userId, provider: 'strava' }
+        where: {
+          user: { id: userId },
+          provider: 'strava'
+        }
       });
       
-      if (!refreshTokenRecord || !refreshTokenRecord.hashedToken) {
+      if (!refreshTokenRecord || !refreshTokenRecord.hashed_token) {
         return { accessToken: null, refreshToken: null };
       }
       
-      const refreshToken = this.decrypt(refreshTokenRecord.hashedToken);
+      const refreshToken = this.decrypt(refreshTokenRecord.hashed_token);
       return { accessToken: null, refreshToken };
     }
     
@@ -160,7 +166,10 @@ export class StravaTokenService {
 
   async updateRefreshToken(userId: number, newRefreshToken: string, expiresIn: number): Promise<void> {
     const token = await this.refreshTokenRepository.findOne({
-      where: { userId, provider: 'strava' }
+      where: {
+        user: { id: userId},
+        provider: 'strava'
+      }
     });
     
     if (!token) {
@@ -170,24 +179,27 @@ export class StravaTokenService {
     const expiresAt = new Date();
     expiresAt.setSeconds(expiresAt.getSeconds() + expiresIn);
     
-    token.hashedToken = this.encrypt(newRefreshToken);
-    token.expiresAt = expiresAt;
+    token.hashed_token = this.encrypt(newRefreshToken);
+    token.expires_at = expiresAt;
     
     await this.refreshTokenRepository.save(token);
   }
 
-  async getRefreshTokenRecord(userId: number): Promise<RefreshTokenEntity | null> {
+  async getRefreshTokenRecord(userId: number): Promise<RefreshToken | null> {
     return await this.refreshTokenRepository.findOne({
-      where: { 
-        userId: userId, 
-        provider: 'strava' 
+      where: {
+        user: { id: userId},
+        provider: 'strava'
       }
     });
   }
 
   async isStravaConnected(userId: number): Promise<boolean> {
     const token = await this.refreshTokenRepository.findOne({
-      where: { userId, provider: 'strava' }
+      where: {
+        user: { id: userId},
+        provider: 'strava'
+      }
     });
     return !!token;
   }
@@ -196,7 +208,7 @@ export class StravaTokenService {
     return await this.userRepository.findOne({ where: { email } });
   }
 
-  async getAllStravaTokens(): Promise<RefreshTokenEntity[]> {
+  async getAllStravaTokens(): Promise<RefreshToken[]> {
     return await this.refreshTokenRepository.find({
       where: { provider: 'strava' }
     });

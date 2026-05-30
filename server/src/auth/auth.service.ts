@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import { User } from './user.entity';
-import { RefreshTokenEntity } from './refresh-token.entity';
+import { RefreshToken } from './refresh-token.entity';
 import * as bcrypt from 'bcrypt';
 
 export interface LoginResponse {
@@ -17,7 +17,7 @@ export class AuthService {
     constructor(
         private jwtService: JwtService,
         @InjectRepository(User) private userRepository: Repository<User>,
-        @InjectRepository(RefreshTokenEntity) private refreshTokenRepository: Repository<RefreshTokenEntity>,
+        @InjectRepository(RefreshToken) private refreshTokenRepository: Repository<RefreshToken>,
     ) { }
 
     async login(user: User): Promise<LoginResponse> {
@@ -35,18 +35,18 @@ export class AuthService {
         const expiresAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 23, 59, 59, 999);
         
         const hashedRefreshToken = await bcrypt.hash(refresh_token, 10);
-        const refreshTokenEntity = this.refreshTokenRepository.create({
-            userId: user.id,
-            hashedToken: hashedRefreshToken,
-            expiresAt,
+        const refreshToken = this.refreshTokenRepository.create({
+            user: {id: user.id},
+            hashed_token: hashedRefreshToken,
+            expires_at: expiresAt,
             provider: 'local'
         });
-        await this.refreshTokenRepository.save(refreshTokenEntity);
+        await this.refreshTokenRepository.save(refreshToken);
 
         return {
             access_token,
             refresh_token,
-            user: { id: user.id, email: user.email, firstName: user.firstName, picture: user.picture },
+            user: { id: user.id, email: user.email, first_name: user.first_name, picture: user.picture },
         };
     }
 
@@ -54,15 +54,15 @@ export class AuthService {
         const { refreshToken } = user;
         const validTokens = await this.refreshTokenRepository.find({
             where: {
-                userId: user.sub,
+                user: {id: user.sub},
                 provider: 'local',
-                expiresAt: MoreThan(new Date()),
+                expires_at: MoreThan(new Date()),
             },
         });
 
-        let token: RefreshTokenEntity | null = null;
+        let token: RefreshToken | null = null;
         for (const dbToken of validTokens) {
-            const isMatch = await bcrypt.compare(refreshToken, dbToken.hashedToken);
+            const isMatch = await bcrypt.compare(refreshToken, dbToken.hashed_token);
 
             if (isMatch) {
                 token = dbToken;
@@ -80,8 +80,8 @@ export class AuthService {
 
         const hashedNewRefreshToken = await bcrypt.hash(newRefreshToken, 10);
         const now = new Date();
-        token.expiresAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 23, 59, 59, 999);
-        token.hashedToken = hashedNewRefreshToken;
+        token.expires_at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 23, 59, 59, 999);
+        token.hashed_token = hashedNewRefreshToken;
         await this.refreshTokenRepository.save(token);
 
         const userEntity = await this.userRepository.findOne({ where: { id: user.sub } });
@@ -92,7 +92,7 @@ export class AuthService {
             user: {
                 id: userEntity!.id,
                 email: userEntity!.email,
-                firstName: userEntity?.firstName,
+                first_name: userEntity?.first_name,
                 picture: userEntity?.picture
             },
         };

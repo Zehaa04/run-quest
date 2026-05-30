@@ -1,17 +1,19 @@
 import { User } from 'src/auth/user.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, ManyToOne, PrimaryColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity()
 export class Activity {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryColumn({ type: 'bigint' })
+  id!: string;
 
-  @Column({ name: 'user_id' })
-  userId!: number;
+  @Column({ type: 'varchar', length: 255 })
+  name?: string;
 
   @ManyToOne(() => User, user => user.activities)
-  @JoinColumn({ name: 'user_id' })
   user!: User;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  distance!: number;
 
   @Column({ type: 'int' })
   moving_time!: number;
@@ -31,13 +33,6 @@ export class Activity {
   @Column({ type: 'float' })
   max_speed!: number;
 
-  @Column({ type: 'float' })
-  calories!: number;
-
-
-  @Column({ default: 'Run' })
-  type!: string;
-
   @Column({ type: 'boolean', default: false })
   has_heartrate!: boolean;
 
@@ -50,15 +45,9 @@ export class Activity {
   @Column({ type: 'float', nullable: true })
   average_cadence!: number;
 
-  @Column({ type: 'float', nullable: true })
-  average_watts!: number;
+  @CreateDateColumn()
+  created_at!: Date;
 
-  @Column({ type: 'jsonb', nullable: true })
-  laps!: {
-    distance_400m?: number;
-    distance_half_mile?: number;
-    distance_1k?: number;
-    distance_1_mile?: number;
-    distance_2_mile?: number;
-  };
+  @UpdateDateColumn()
+  updated_at!: Date;
 }

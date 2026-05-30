@@ -1,16 +1,12 @@
 import { Battle } from 'src/battles/entities/battle.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity()
 export class Challenge {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ name: 'battle_id' })
-  battleId!: number;
-
   @ManyToOne(() => Battle, battle => battle.challenges)
-  @JoinColumn({ name: 'battle_id' })
   battle!: Battle;
 
   @Column({ type: 'text' })
@@ -54,4 +50,10 @@ export class Challenge {
 
   @Column({ type: 'float', nullable: true })
   average_watts!: number;
+
+  @CreateDateColumn()
+  created_at!: Date;
+
+  @UpdateDateColumn()
+  updated_at!: Date;
 }

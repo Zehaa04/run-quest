@@ -1,9 +1,9 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
-import { RefreshTokenEntity } from './refresh-token.entity';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Character } from 'src/characters/entities/character.entity';
 import { Activity } from 'src/activities/entity/activity.entity';
+import { RefreshToken } from './refresh-token.entity';
 
-@Entity('users')
+@Entity()
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -12,20 +12,32 @@ export class User {
   email!: string;
 
   @Column({ nullable: true })
-  firstName?: string;
+  first_name?: string;
 
   @Column({ nullable: true })
-  lastName?: string;
+  last_name?: string;
 
   @Column({ nullable: true })
   picture?: string;
 
-  @OneToMany(() => RefreshTokenEntity, token => token.user)
-  refreshTokens!: RefreshTokenEntity[];
+  @OneToMany(() => RefreshToken, token => token.user)
+  refresh_tokens!: RefreshToken[];
 
-  @OneToMany(() => Character, character => character.userId)
+  @OneToMany(() => Character, character => character.user)
   characters!: Character[];
 
-  @OneToMany(() => Activity, activity => activity.userId)
+  @OneToMany(() => Activity, activity => activity.user)
   activities!: Activity[];
+
+  @Column({ nullable: true })
+  strava_id!: number;
+
+  @Column({ nullable: true })
+  athlete_level!: number;
+
+  @CreateDateColumn()
+  created_at!: Date;
+
+  @UpdateDateColumn()
+  updated_at!: Date;
 }

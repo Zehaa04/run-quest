@@ -1,27 +1,26 @@
-import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity('refresh_tokens')
-export class RefreshTokenEntity {
+@Entity()
+export class RefreshToken {
     @PrimaryGeneratedColumn()
     id!: number;
 
-    @Column()
-    userId!: number;
-
-    @Column({ default: 'unkown'})
-    provider!: string;
-
-    @ManyToOne(() => User, user => user.refreshTokens)
-    @JoinColumn({ name: 'userId' })
+    @ManyToOne(() => User, user => user.refresh_tokens)
     user!: User;
 
-    @Column()
-    hashedToken!: string;
+    @Column({ default: 'unkown' })
+    provider!: string;
 
     @Column()
-    expiresAt!: Date;
+    hashed_token!: string;
 
-    @Column({ default: () => 'CURRENT_TIMESTAMP' })
-    createdAt!: Date;
+    @Column()
+    expires_at!: Date;
+
+    @CreateDateColumn()
+    created_at!: Date;
+
+    @UpdateDateColumn()
+    updated_at!: Date;
 }
