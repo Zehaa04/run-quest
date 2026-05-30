@@ -14,7 +14,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { RoadmapModule } from './roadmap/roadmap.module';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { BattlesModule } from './battles/battles.module';
-import { ChallengesModule } from './challenge/challenges.module';
+import { ChallengesModule } from './challenges/challenges.module';
 
 @Module({
   imports: [

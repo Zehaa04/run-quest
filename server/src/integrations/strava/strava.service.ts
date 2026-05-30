@@ -64,8 +64,6 @@ export class StravaService {
       throw new Error('No valid Strava connection found. Please reconnect.');
     }
 
-    console.log(`Refreshing access token for user ${userId}`);
-
     const response = await firstValueFrom(
       this.httpService.post('https://www.strava.com/oauth/token', {
         client_id: this.clientId,
@@ -102,7 +100,7 @@ export class StravaService {
     } catch (error) {
       const axiosError = error as AxiosError;
       if (axiosError.response?.status === 401) {
-        console.log(`Authentication failed for user ${userId}, need to reconnect`);
+
         throw new Error('Strava connection expired. Please reconnect your Strava account.');
       }
       throw error;
@@ -130,7 +128,6 @@ export class StravaService {
     }));
 
     if (newRuns.length > 0) {
-      console.log(newRuns.length);
       await this.activityRepository.save(newRuns);
     }
 
@@ -255,9 +252,5 @@ export class StravaService {
       );
       return stats.data;
     });
-  }
-
-  async checkConnection(userId: number): Promise<boolean> {
-    return this.stravaTokenService.isStravaConnected(userId);
   }
 }

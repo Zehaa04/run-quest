@@ -1,4 +1,4 @@
-export const COMBAT_DESCRIPTIONS = [
+export const BATTLE_DESCRIPTIONS = [
     "The creature slowly stalks forward, eyes locked on yours.",
     "It creeps forward, testing your defenses with a cautious step.",
     "A predatory gait marks its slow, menacing approach toward you.",

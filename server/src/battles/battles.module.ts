@@ -3,15 +3,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Battle } from './entities/battle.entity';
 import { BattlesService } from './battles.service';
 import { MonstersModule } from 'src/monsters/monsters.module';
-import { ChallengesService } from 'src/challenge/challenges.service';
-import { ChallengesModule } from 'src/challenge/challenges.module';
-import { Challenge } from 'src/challenge/entities/challenge.entity';
+import { ChallengesService } from 'src/challenges/challenges.service';
+import { ChallengesModule } from 'src/challenges/challenges.module';
+import { Challenge } from 'src/challenges/entities/challenge.entity';
+import { User } from 'src/auth/user.entity';
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([Battle,Challenge]),
+        TypeOrmModule.forFeature([Battle, Challenge, User]),
         MonstersModule,
-        ChallengesModule
+        ChallengesModule,
     ],
     providers: [
         BattlesService,

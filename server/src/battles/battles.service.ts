@@ -4,8 +4,8 @@ import { Battle } from './entities/battle.entity';
 import { Repository } from 'typeorm';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { MonstersService } from 'src/monsters/monsters.service';
-import { COMBAT_DESCRIPTIONS } from './combat-descriptions';
-import { ChallengesService } from 'src/challenge/challenges.service';
+import { BATTLE_DESCRIPTIONS } from './battle-descriptions';
+import { ChallengesService } from 'src/challenges/challenges.service';
 
 @Injectable()
 export class BattlesService {
@@ -16,8 +16,8 @@ export class BattlesService {
     ) { }
 
     getRandomDescription(): string {
-        const randomIndex = Math.floor(Math.random() * COMBAT_DESCRIPTIONS.length);
-        return COMBAT_DESCRIPTIONS[randomIndex];
+        const randomIndex = Math.floor(Math.random() * BATTLE_DESCRIPTIONS.length);
+        return BATTLE_DESCRIPTIONS[randomIndex];
     }
 
     async createStarterBattles(roadmap: Roadmap): Promise<Battle[]> {
@@ -37,11 +37,9 @@ export class BattlesService {
                 total_distance: data.total_distance,
                 roadmap: roadmap,
             });
-
         }));
 
         const saved_battles = await this.battleRepository.save(battles);
-        console.log(saved_battles);
         for(let battle of saved_battles){
             this.challengesService.createChallenge(battle.id);
             this.challengesService.createChallenge(battle.id);

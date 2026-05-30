@@ -1,4 +1,4 @@
-import { Challenge } from 'src/challenge/entities/challenge.entity';
+import { Challenge } from 'src/challenges/entities/challenge.entity';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany } from 'typeorm';
 

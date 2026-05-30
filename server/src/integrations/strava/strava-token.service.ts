@@ -1,22 +1,25 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { RefreshToken } from '../../auth/refresh-token.entity';
 import { User } from '../../auth/user.entity';
 import * as crypto from 'crypto';
+import { ConfigService } from '@nestjs/config';
+import type { Cache } from 'cache-manager';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 @Injectable()
 export class StravaTokenService {
   private readonly ENCRYPTION_KEY: string;
   private readonly IV_LENGTH = 16;
 
-  private accessTokenCache: Map<number, { token: string; expiresAt: Date }> = new Map();
-
   constructor(
+    configService: ConfigService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
     @InjectRepository(RefreshToken) private refreshTokenRepository: Repository<RefreshToken>,
     @InjectRepository(User) private userRepository: Repository<User>,
   ) {
-    const jwtSecret = process.env.JWT_SECRET;
+    const jwtSecret = configService.get<string>('JWT_SECRET')!;
     if (!jwtSecret) {
       throw new Error('JWT_SECRET must be set');
     }
@@ -25,8 +28,6 @@ export class StravaTokenService {
       .createHash('sha256')
       .update(jwtSecret)
       .digest('hex');
-    
-    console.log('Encryption key generated from JWT_SECRET');
   }
 
   private encrypt(text: string): string {
@@ -66,22 +67,14 @@ export class StravaTokenService {
     return decrypted.toString();
   }
 
-  private cacheAccessToken(userId: number, accessToken: string, expiresIn: number): void {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + expiresIn);
-    this.accessTokenCache.set(userId, { token: accessToken, expiresAt });
+  private async cacheAccessToken(userId: number, accessToken: string, expiresIn: number): Promise<void> {
+    const ttlMs = expiresIn * 1000;
+    await this.cacheManager.set(`strava:token:${userId}`, accessToken, ttlMs);
   }
 
-  private getCachedAccessToken(userId: number): string | null {
-    const cached = this.accessTokenCache.get(userId);
-    if (!cached) return null;
-    
-    if (cached.expiresAt > new Date()) {
-      return cached.token;
-    }
-    
-    this.accessTokenCache.delete(userId);
-    return null;
+  private async getCachedAccessToken(userId: number): Promise<string | null> {
+    const token = await this.cacheManager.get<string>(`strava:token:${userId}`);
+    return token ?? null; 
   }
 
   async saveStravaToken(tokenData: any, userIdFromJwt: number): Promise<{ user: User; token: RefreshToken }> {
@@ -133,13 +126,13 @@ export class StravaTokenService {
 
     const savedToken = await this.refreshTokenRepository.save(stravaToken);
     
-    this.cacheAccessToken(user.id, tokenData.access_token, tokenData.expires_in);
+    await this.cacheAccessToken(user.id, tokenData.access_token, tokenData.expires_in);
     
     return { user, token: savedToken };
   }
 
   async getStravaTokens(userId: number): Promise<{ accessToken: string | null; refreshToken: string | null }> {
-    let accessToken = this.getCachedAccessToken(userId);
+    let accessToken = await this.getCachedAccessToken(userId);
     
     if (!accessToken) {
       const refreshTokenRecord = await this.refreshTokenRepository.findOne({
@@ -161,7 +154,7 @@ export class StravaTokenService {
   }
 
   async updateAccessTokenInCache(userId: number, newAccessToken: string, expiresIn: number): Promise<void> {
-    this.cacheAccessToken(userId, newAccessToken, expiresIn);
+    await this.cacheAccessToken(userId, newAccessToken, expiresIn);
   }
 
   async updateRefreshToken(userId: number, newRefreshToken: string, expiresIn: number): Promise<void> {
