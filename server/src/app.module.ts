@@ -53,7 +53,7 @@ import { ChallengesModule } from './challenges/challenges.module';
     CharactersModule,
     RoadmapModule,
     BattlesModule,
-    ChallengesModule
+    ChallengesModule,
   ],
   controllers: [
     AppController

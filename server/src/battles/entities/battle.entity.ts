@@ -13,7 +13,9 @@ export class Battle {
   @OneToMany(() => Challenge, challenge => challenge.battle)
   challenges!: Challenge;
 
-  @ManyToOne(() => Roadmap, roadmap => roadmap.current_battle)
+  @ManyToOne(() => Roadmap, roadmap => roadmap.current_battle, {
+    onDelete: 'CASCADE',
+  })
   roadmap!: Roadmap;
 
   @Column()

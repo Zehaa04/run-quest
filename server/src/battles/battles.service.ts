@@ -41,9 +41,7 @@ export class BattlesService {
 
         const saved_battles = await this.battleRepository.save(battles);
         for(let battle of saved_battles){
-            this.challengesService.createChallenge(battle.id);
-            this.challengesService.createChallenge(battle.id);
-            this.challengesService.createChallenge(battle.id);
+            this.challengesService.createBattleChallenges(battle.id);
         }
         return saved_battles;
     }

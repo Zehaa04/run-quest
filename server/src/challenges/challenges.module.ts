@@ -4,11 +4,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChallengesController } from './challenges.controller';
 import { ChallengesService } from './challenges.service';
 import { Battle } from 'src/battles/entities/battle.entity';
+import { User } from 'src/auth/user.entity';
+import { AuthModule } from 'src/auth/auth.module';
 @Module({
   controllers: [ChallengesController],
   providers: [ChallengesService],
   imports: [
-   TypeOrmModule.forFeature([Challenge, Battle]),
+   TypeOrmModule.forFeature([Challenge, Battle, User]),
+   AuthModule,
   ],
 })
 export class ChallengesModule {}

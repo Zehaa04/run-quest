@@ -7,6 +7,7 @@ import { ChallengesService } from 'src/challenges/challenges.service';
 import { ChallengesModule } from 'src/challenges/challenges.module';
 import { Challenge } from 'src/challenges/entities/challenge.entity';
 import { User } from 'src/auth/user.entity';
+import { BattlesController } from './battles.controller';
 
 @Module({
     imports: [
@@ -21,5 +22,6 @@ import { User } from 'src/auth/user.entity';
     exports: [
         BattlesService,
     ],
+    controllers: [BattlesController],
 })
 export class BattlesModule { }

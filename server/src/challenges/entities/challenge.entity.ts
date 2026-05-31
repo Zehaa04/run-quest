@@ -6,7 +6,9 @@ export class Challenge {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @ManyToOne(() => Battle, battle => battle.challenges)
+  @ManyToOne(() => Battle, battle => battle.challenges, {
+    onDelete: 'CASCADE',
+  })
   battle!: Battle;
 
   @Column({ type: 'text' })
@@ -15,17 +17,14 @@ export class Challenge {
   @Column({ type: 'varchar' })
   category!: string;
 
-  @Column({ type: 'float', default: 0 })
-  progression!: number;
-
   @Column({ type: 'boolean', default: false })
   finished!: boolean;
 
   @Column({ type: 'int', nullable: true })
   athlete_count!: number;
 
-  @Column({ type: 'timestamp', nullable: true })
-  start_date_local!: Date;
+  @Column({ type: 'time', nullable: true })
+  start_date_local!: string;
 
   @Column({ type: 'float', nullable: true })
   distance!: number;
@@ -43,13 +42,13 @@ export class Challenge {
   max_speed!: number;
 
   @Column({ type: 'float', nullable: true })
-  calories!: number;
-
-  @Column({ type: 'float', nullable: true })
   average_cadence!: number;
 
   @Column({ type: 'float', nullable: true })
-  average_watts!: number;
+  average_heartrate!: number;
+
+  @Column({ type: 'float', nullable: true })
+  max_heartrate!: number;
 
   @CreateDateColumn()
   created_at!: Date;

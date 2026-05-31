@@ -1,5 +1,4 @@
 import { User } from 'src/auth/user.entity';
-import { Battle } from 'src/battles/entities/battle.entity';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, UpdateDateColumn, OneToOne } from 'typeorm';
 
@@ -8,7 +7,9 @@ export class Character {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @ManyToOne(() => User, user => user.characters)
+  @ManyToOne(() => User, user => user.characters, {
+    onDelete: 'CASCADE',
+  })
   user!: User;
 
   @OneToOne(() => Roadmap, (roadmap) => roadmap.character)

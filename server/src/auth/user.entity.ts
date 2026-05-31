@@ -32,7 +32,7 @@ export class User {
   @Column({ nullable: true })
   strava_id!: number;
 
-  @Column({ nullable: true })
+  @Column({ nullable: true, default: 0 })
   athlete_level!: number;
 
   @CreateDateColumn()

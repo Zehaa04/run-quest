@@ -163,16 +163,14 @@ export class StravaService {
         const formattedRuns = runs.map((run: any) => ({
           id: run.id,
           name: run.name ?? 'Unbenannter Lauf',
-          start_date_local: run.start_date_local ? new Date(run.start_date_local) : new Date(),
           distance: run.distance ?? 0,
           moving_time: run.moving_time ?? 0,
           total_elevation_gain: run.total_elevation_gain ?? 0,
           athlete_count: run.athlete_count ?? 1,
+          start_date_local: run.start_date_local ? new Date(run.start_date_local) : new Date(),
           average_speed: run.average_speed ?? 0,
           max_speed: run.max_speed ?? 0,
-
           average_cadence: run.average_cadence ?? null,
-          has_heartrate: run.has_heartrate ?? false,
           average_heartrate: run.average_heartrate ?? null,
           max_heartrate: run.max_heartrate ?? null,
         }));

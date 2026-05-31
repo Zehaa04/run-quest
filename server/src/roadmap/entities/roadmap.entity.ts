@@ -6,14 +6,16 @@ import { Entity, JoinColumn, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedCol
 export class Roadmap {
     @PrimaryGeneratedColumn()
     id!: number;
-    
-    @OneToOne(() => Character, (character) => character.roadmap)
+
+    @OneToOne(() => Character, (character) => character.roadmap, {
+        onDelete: 'CASCADE',
+    })
     @JoinColumn()
     character!: Character;
 
     @OneToMany(() => Battle, (battle) => battle.roadmap)
     battles!: Battle[];
-    
+
     @OneToOne(() => Battle, (battle) => battle.roadmap)
     @JoinColumn()
     current_battle!: Battle;
