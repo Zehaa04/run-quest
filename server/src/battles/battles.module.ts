@@ -8,16 +8,19 @@ import { ChallengesModule } from 'src/challenges/challenges.module';
 import { Challenge } from 'src/challenges/entities/challenge.entity';
 import { User } from 'src/auth/user.entity';
 import { BattlesController } from './battles.controller';
+import { RoadmapService } from 'src/roadmap/roadmap.service';
+import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([Battle, Challenge, User]),
+        TypeOrmModule.forFeature([Battle, Challenge, User, Roadmap]),
         MonstersModule,
         ChallengesModule,
     ],
     providers: [
         BattlesService,
-        ChallengesService
+        ChallengesService,
+        RoadmapService,
     ],
     exports: [
         BattlesService,

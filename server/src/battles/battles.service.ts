@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Battle } from './entities/battle.entity';
 import { Repository } from 'typeorm';
@@ -6,11 +6,13 @@ import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { MonstersService } from 'src/monsters/monsters.service';
 import { BATTLE_DESCRIPTIONS } from './battle-descriptions';
 import { ChallengesService } from 'src/challenges/challenges.service';
+import { Challenge } from 'src/challenges/entities/challenge.entity';
 
 @Injectable()
 export class BattlesService {
     constructor(
         @InjectRepository(Battle) private readonly battleRepository: Repository<Battle>,
+        @InjectRepository(Challenge) private readonly challengeRepository: Repository<Challenge>,
         private readonly monstersService: MonstersService,
         private readonly challengesService: ChallengesService,
     ) { }
@@ -40,9 +42,96 @@ export class BattlesService {
         }));
 
         const saved_battles = await this.battleRepository.save(battles);
-        for(let battle of saved_battles){
+        for (let battle of saved_battles) {
             this.challengesService.createBattleChallenges(battle.id);
         }
         return saved_battles;
+    }
+
+    async create(roadmap: Roadmap, level: number, total_distance: number): Promise<Battle> {
+        const randomMonster = await this.monstersService.getRandomMonster();
+
+        const battle = this.battleRepository.create({
+            level: level,
+            monster_id: randomMonster.index,
+            description: this.getRandomDescription(),
+            total_distance: total_distance,
+            roadmap: roadmap,
+            progression: 0,
+            finished: false,
+        });
+
+        const savedBattle = await this.battleRepository.save(battle);
+
+        await this.challengesService.createBattleChallenges(savedBattle.id);
+
+        return savedBattle;
+    }
+
+    async findOne(userId: number, id: number): Promise<Battle> {
+        const battle = await this.battleRepository.findOne({
+            where: {
+                id: id,
+                roadmap: {
+                    character: {
+                        user: { id: userId }
+                    }
+                }
+            },
+            relations: ['roadmap', 'roadmap.character', 'roadmap.character.user']
+        });
+
+        if (!battle) {
+            throw new NotFoundException(`Battle ${id} not found`);
+        }
+
+        return battle;
+    }
+
+    async finishBattle(userId: number, id: number): Promise<{
+        success: boolean;
+        message: string;
+        battle?: Battle
+    }> {
+        const battle = await this.battleRepository.findOne({
+            where: {
+                id: id,
+                roadmap: {
+                    character: {
+                        user: { id: userId }
+                    }
+                }
+            },
+            relations: ['roadmap', 'roadmap.character', 'roadmap.character.user']
+        });
+        
+        if (!battle) {
+            throw new NotFoundException(`Battle mit ID ${id} nicht gefunden`);
+        }
+        
+        if (battle.finished) {
+            throw new ConflictException(`Battle with ID ${id} already completed`);
+        }
+
+        const challenges = await this.challengeRepository.find({
+            where: { battle: { id: id } }
+        });
+
+        const completedChallenges = challenges.filter(c => c.finished).length;
+        const totalChallenges = challenges.length;
+
+        if (completedChallenges >= 2) {
+            battle.finished = true;
+            battle.progression = battle.total_distance;
+            const updatedBattle = await this.battleRepository.save(battle);
+
+            return {
+                success: true,
+                message: `Battle finished! (${completedChallenges}/${totalChallenges} challenges completed)`,
+                battle: updatedBattle
+            };
+        } else {
+            throw new ConflictException(`Not enough challenges completed: ${completedChallenges}/${totalChallenges}. 2 at least.`);
+        }
     }
 }

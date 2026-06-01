@@ -11,5 +11,8 @@ import { Roadmap } from './entities/roadmap.entity';
   ],
   controllers: [RoadmapController],
   providers: [RoadmapService],
+  exports: [
+    RoadmapService,
+  ],
 })
-export class RoadmapModule {}
+export class RoadmapModule { }

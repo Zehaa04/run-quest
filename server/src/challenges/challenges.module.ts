@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { Challenge} from './entities/challenge.entity';
+import { Challenge } from './entities/challenge.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChallengesController } from './challenges.controller';
 import { ChallengesService } from './challenges.service';
@@ -10,8 +10,11 @@ import { AuthModule } from 'src/auth/auth.module';
   controllers: [ChallengesController],
   providers: [ChallengesService],
   imports: [
-   TypeOrmModule.forFeature([Challenge, Battle, User]),
-   AuthModule,
+    TypeOrmModule.forFeature([Challenge, Battle, User]),
+    AuthModule,
+  ],
+  exports: [
+    ChallengesService,
   ],
 })
-export class ChallengesModule {}
+export class ChallengesModule { }
