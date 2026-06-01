@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Battle } from './entities/battle.entity';
 import { Repository } from 'typeorm';
@@ -13,6 +13,8 @@ export class BattlesService {
     constructor(
         @InjectRepository(Battle) private readonly battleRepository: Repository<Battle>,
         @InjectRepository(Challenge) private readonly challengeRepository: Repository<Challenge>,
+        @InjectRepository(Roadmap) private readonly roadmapRepository: Repository<Roadmap>,
+
         private readonly monstersService: MonstersService,
         private readonly challengesService: ChallengesService,
     ) { }
@@ -29,6 +31,7 @@ export class BattlesService {
             { level: 3, total_distance: 1.5 },
         ];
 
+        // current battle in roadmap auf das erste battlke aus starter setzen
         const battles = await Promise.all(battleData.map(async (data) => {
             const randomMonster = await this.monstersService.getRandomMonster();
 
@@ -42,96 +45,137 @@ export class BattlesService {
         }));
 
         const saved_battles = await this.battleRepository.save(battles);
+
+        await this.roadmapRepository.update(
+            { id: saved_battles[0].roadmap.id },
+            { current_battle: saved_battles[0] }
+        );
+
         for (let battle of saved_battles) {
             this.challengesService.createBattleChallenges(battle.id);
         }
         return saved_battles;
     }
 
-    async create(roadmap: Roadmap, level: number, total_distance: number): Promise<Battle> {
+    async createBattle(roadmap: Roadmap): Promise<Battle> {
         const randomMonster = await this.monstersService.getRandomMonster();
 
+        const athleteLevel = roadmap.character.user.athlete_level;
+        const baseDistance = Math.random() * 14 + 1;
+        const distanceToMob = baseDistance * (1 + athleteLevel);
+
+        const nextLevel = roadmap.battles.length + 1;
+
         const battle = this.battleRepository.create({
-            level: level,
+            level: nextLevel,
             monster_id: randomMonster.index,
             description: this.getRandomDescription(),
-            total_distance: total_distance,
+            total_distance: distanceToMob,
             roadmap: roadmap,
             progression: 0,
             finished: false,
         });
 
         const savedBattle = await this.battleRepository.save(battle);
+        
+        await this.roadmapRepository.update(
+            { id: savedBattle.roadmap.id },
+            { current_battle: savedBattle }
+        );
 
         await this.challengesService.createBattleChallenges(savedBattle.id);
 
         return savedBattle;
     }
 
-    async findOne(userId: number, id: number): Promise<Battle> {
+    async findOne(userId: number, battleId: number): Promise<Battle> {
         const battle = await this.battleRepository.findOne({
             where: {
-                id: id,
+                id: battleId,
                 roadmap: {
                     character: {
                         user: { id: userId }
                     }
                 }
             },
-            relations: ['roadmap', 'roadmap.character', 'roadmap.character.user']
+            relations: ['roadmap', 'challenges', 'roadmap.character', 'roadmap.character.user']
         });
 
         if (!battle) {
-            throw new NotFoundException(`Battle ${id} not found`);
+            throw new NotFoundException(`Battle ${battleId} not found`);
         }
 
         return battle;
     }
 
-    async finishBattle(userId: number, id: number): Promise<{
+    async finishBattle(userId: number, battleId: number): Promise<{
         success: boolean;
         message: string;
-        battle?: Battle
+        battle?: Battle;
+        nextBattle?: Battle;
     }> {
         const battle = await this.battleRepository.findOne({
             where: {
-                id: id,
+                id: battleId,
                 roadmap: {
                     character: {
                         user: { id: userId }
                     }
                 }
             },
-            relations: ['roadmap', 'roadmap.character', 'roadmap.character.user']
+            relations: ['roadmap', 'roadmap.battles', 'roadmap.character', 'roadmap.character.user']
         });
-        
+
         if (!battle) {
-            throw new NotFoundException(`Battle mit ID ${id} nicht gefunden`);
+            throw new NotFoundException(`Battle mit ID ${battleId} nicht gefunden`);
         }
-        
+
         if (battle.finished) {
-            throw new ConflictException(`Battle with ID ${id} already completed`);
+            throw new ConflictException(`Battle with ID ${battleId} already completed`);
         }
 
         const challenges = await this.challengeRepository.find({
-            where: { battle: { id: id } }
+            where: { battle: { id: battleId } }
         });
 
         const completedChallenges = challenges.filter(c => c.finished).length;
         const totalChallenges = challenges.length;
 
-        if (completedChallenges >= 2) {
-            battle.finished = true;
-            battle.progression = battle.total_distance;
-            const updatedBattle = await this.battleRepository.save(battle);
+        if (completedChallenges < 2) {
+            throw new ConflictException(`Not enough challenges completed: ${completedChallenges}/${totalChallenges}. 2 at least.`);
+        }
+
+        battle.finished = true;
+        this.battleRepository.save(battle);
+
+
+        const roadmap = await this.roadmapRepository.findOne({
+            where: { id: battle.roadmap.id },
+            relations: ['battles', 'battles.roadmap']
+        });
+        const nextBattle = roadmap?.battles.find(b => b.level === battle.level + 1) || false;
+
+        if (!nextBattle) {
+            const newNextBattle = await this.createBattle(battle.roadmap);
 
             return {
                 success: true,
-                message: `Battle finished! (${completedChallenges}/${totalChallenges} challenges completed)`,
-                battle: updatedBattle
+                message: "Battle successfully finished",
+                battle: battle,
+                nextBattle: newNextBattle,
             };
-        } else {
-            throw new ConflictException(`Not enough challenges completed: ${completedChallenges}/${totalChallenges}. 2 at least.`);
         }
+
+        await this.roadmapRepository.update(
+            { id: nextBattle.roadmap.id },
+            { current_battle: nextBattle }
+        );
+
+        return {
+            success: true,
+            message: "Battle successfully finished",
+            battle: battle,
+            nextBattle: nextBattle,
+        };
     }
 }

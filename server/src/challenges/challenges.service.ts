@@ -21,8 +21,11 @@ export class ChallengesService {
       relations: { roadmap: { character: { user: true } } }
     });
 
-    const athleteLevel = battle?.roadmap?.character?.user?.athlete_level;
-    if (!athleteLevel) throw new NotFoundException(`Invalid battle ${battleId} or missing athlete level`);
+    if (!battle) {
+      throw new NotFoundException(`Battle with ID ${battleId} not found`);
+    }
+
+    const athleteLevel = battle.roadmap.character.user.athlete_level;
 
     const challenges: any[] = [];
     const categories = new Set();
@@ -63,6 +66,10 @@ export class ChallengesService {
     } else if (template.category === 'discipline') {
       const times = ["05:00", "06:00", "07:00", "08:00", "09:00", "10:00"];
       targetValue = times[Math.floor(Math.random() * times.length)];
+    }
+
+    if (template.targetField == 'moving_time') {
+      targetValue = Math.floor(targetValue);
     }
 
     // Format Map
