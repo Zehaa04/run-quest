@@ -1,6 +1,35 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 export default function WeeklyChallenge() {
+
+const [challenge, setChallenge] = useState(null);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+useEffect(() => {
+  fetch("http://127.0.0.1:4010/weekly_challenges", {
+    headers: {
+      Authorization: "Bearer mock-token"
+    }
+  })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Weekly Challenge konnte nicht geladen werden");
+      }
+      return response.json();
+    })
+    .then((data) => {
+      console.log("Weekly Challenge Mock:", data);
+      setChallenge(data[0]);
+    })
+    .catch((error) => {
+      console.error(error);
+      setError("Weekly Challenge konnte nicht geladen werden.");
+    })
+    .finally(() => {
+      setLoading(false);
+    });
+}, []);
   return (
     <div className="min-h-screen bg-darkBg text-white">
       <div className="flex">
@@ -44,39 +73,50 @@ export default function WeeklyChallenge() {
               <p className="text-gray-400 text-sm mb-6">
                 This challenge is independent from the boss fight and resets every week.
               </p>
+                {loading && <p className="text-gray-400">Loading weekly challenge...</p>}
+                {error && <p className="text-red-400">{error}</p>}
 
               <div className="bg-[#111827] rounded-xl p-6 border border-white/10">
                 <div className="flex justify-between items-start gap-4 mb-5">
                   <div>
                     <h3 className="text-2xl font-semibold">
-                      Run 25 km this week
+                      {challenge?.category || "Weekly Challenge"}
                     </h3>
 
                     <p className="text-gray-400 text-sm mt-2">
-                      Complete a total weekly distance of 25 kilometers. Multiple tracked activities count toward this challenge.
+                      {challenge?.description || "Loading challenge..."}
                     </p>
                   </div>
 
                   <span className="text-xs px-3 py-1 rounded-full bg-accent/20 text-accent whitespace-nowrap">
-                    In Progress
+                    {challenge?.finished ? "Completed" : "In Progress"}
                   </span>
                 </div>
 
                 <div className="flex justify-between mb-2 text-sm text-gray-300">
                   <span>Progress</span>
-                  <span>12.4 / 25 km</span>
+                  <span>{Math.round((challenge?.progression || 0) * 100)}%</span>
                 </div>
 
                 <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden mb-6">
-                  <div className="bg-accent h-3 w-1/2 rounded-full"></div>
+                  <div
+                    className={`h-3 rounded-full ${
+                      challenge?.finished ? "bg-green-500" : "bg-accent"
+                    }`}
+                    style={{ width: `${Math.round((challenge?.progression || 0) * 100)}%` }}
+                  ></div>
                 </div>
 
                 <button
                   type="button"
-                  disabled
-                  className="w-full bg-gray-700 text-gray-400 px-4 py-2 rounded-lg text-sm font-medium cursor-not-allowed"
+                  disabled={!challenge?.finished}
+                  className={`w-full px-4 py-2 rounded-lg text-sm font-medium ${
+                    challenge?.finished
+                      ? "bg-green-500/20 text-green-400 cursor-default"
+                      : "bg-gray-700 text-gray-400 cursor-not-allowed"
+                  }`}
                 >
-                  Not ready yet
+                  {challenge?.finished ? "Completed" : "Not ready yet"}
                 </button>
               </div>
             </div>
