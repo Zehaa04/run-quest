@@ -8,7 +8,11 @@ export default function Page() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:4010/storyline")
+    fetch("http://127.0.0.1:4010/storyline", {
+      headers: {
+        Authorization: "Bearer mock-token",
+      },
+    })    
       .then((response) => {
         if (!response.ok) {
           throw new Error("Challenges konnten nicht geladen werden");
