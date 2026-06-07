@@ -1,41 +1,105 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Login.css";
 
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
 export default function Login() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const googleButtonRef = useRef(null);
+  const [error, setError] = useState(() => (
+    GOOGLE_CLIENT_ID
+      ? ""
+      : "Google Sign-In is not configured. Add VITE_GOOGLE_CLIENT_ID."
+  ));
+  const [isLoading, setIsLoading] = useState(Boolean(GOOGLE_CLIENT_ID));
   const navigate = useNavigate();
 
-  async function handleLogin(event) {
-    event.preventDefault();
-    setError("");
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) {
+      return;
+    }
 
-    const loginData = {
-      username,
-      password,
-    };
+    function handleCredentialResponse(response) {
+      try {
+        if (!response.credential) {
+          throw new Error("Missing Google credential");
+        }
 
-    try {
-      const response = await fetch("http://127.0.0.1:4010/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(loginData),
-      });
+        const googleUser = decodeGoogleCredential(response.credential);
 
-      if (!response.ok) {
-        throw new Error("Login failed");
+        localStorage.setItem("runquest_google_user", JSON.stringify(googleUser));
+        localStorage.setItem("runquest_google_credential", response.credential);
+
+        navigate("/dashboard");
+      } catch (err) {
+        console.error(err);
+        setError("Google Sign-In failed. Please try again.");
+      }
+    }
+
+    function initializeGoogleSignIn() {
+      if (!window.google?.accounts?.id || !googleButtonRef.current) {
+        setError("Google Sign-In could not be loaded. Please refresh the page.");
+        setIsLoading(false);
+        return;
       }
 
-      navigate("/dashboard");
-    } catch (err) {
-      console.error(err);
-      setError("Login failed. Please check your credentials and try again.");
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse,
+      });
+
+      googleButtonRef.current.innerHTML = "";
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        type: "standard",
+        shape: "rectangular",
+        text: "signin_with",
+        logo_alignment: "left",
+        width: 280,
+      });
+
+      setError("");
+      setIsLoading(false);
     }
-  }
+
+    const existingScript = document.getElementById("google-identity-services");
+
+    if (window.google?.accounts?.id) {
+      initializeGoogleSignIn();
+      return;
+    }
+
+    if (existingScript) {
+      existingScript.addEventListener("load", initializeGoogleSignIn);
+      existingScript.addEventListener("error", handleGoogleScriptError);
+
+      return () => {
+        existingScript.removeEventListener("load", initializeGoogleSignIn);
+        existingScript.removeEventListener("error", handleGoogleScriptError);
+      };
+    }
+
+    const script = document.createElement("script");
+    script.id = "google-identity-services";
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.addEventListener("load", initializeGoogleSignIn);
+    script.addEventListener("error", handleGoogleScriptError);
+    document.head.appendChild(script);
+
+    function handleGoogleScriptError() {
+      setError("Google Sign-In is currently unavailable. Please check your connection and try again.");
+      setIsLoading(false);
+    }
+
+    return () => {
+      script.removeEventListener("load", initializeGoogleSignIn);
+      script.removeEventListener("error", handleGoogleScriptError);
+    };
+  }, [navigate]);
 
   return (
     <div className="page">
@@ -43,49 +107,60 @@ export default function Login() {
         <h1 className="title text-2xl font-bold">RunQuest</h1>
 
         <div className="card">
-          <h2>Welcome back!</h2>
+          <h2 className="text-2xl font-bold text-textPrimary">
+            Welcome back!
+          </h2>
 
-          <form id="loginForm" onSubmit={handleLogin}>
-            <input
-              name="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              placeholder="Adventurer123"
-            />
+          <p className="mt-3 text-sm text-textSecondary">
+            Continue your adventure with your Google account.
+          </p>
 
-            <input
-              name="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              type="password"
-              placeholder="Password"
-            />
-
-            {error ? (
-              <p className="text-sm text-red-600">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="bg-primary px-4 py-2 border rounded">
-              <button type="submit">Log In</button>
-            </div>
-          </form>
-
-          <a href="#">Forgot password?</a>
-
-          <div className="divider">Or continue with:</div>
-
-          <div className="socials">
-            <button type="button">A</button>
-            <button type="button">G</button>
-            <button type="button">Apple</button>
+          <div className="mt-6 flex justify-center">
+            <div ref={googleButtonRef} className="googleButton" />
           </div>
+
+          {isLoading ? (
+            <p className="mt-4 text-sm text-textSecondary">
+              Preparing Google Sign-In...
+            </p>
+          ) : null}
+
+          {error ? (
+            <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </p>
+          ) : null}
         </div>
 
-        <p>New here?</p>
-        <Link to="/register">Create an account</Link>
+        <p className="mt-5 text-sm text-textSecondary">
+          New here?
+        </p>
+        <Link className="text-sm font-semibold text-primary hover:text-primaryDark" to="/register">
+          Create an account
+        </Link>
       </div>
     </div>
   );
+}
+
+function decodeGoogleCredential(credential) {
+  const payload = credential.split(".")[1];
+  const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+  const paddedBase64 = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+  const decodedPayload = JSON.parse(decodeURIComponent(
+    atob(paddedBase64)
+      .split("")
+      .map((char) => `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`)
+      .join("")
+  ));
+
+  return {
+    id: decodedPayload.sub,
+    name: decodedPayload.name,
+    email: decodedPayload.email,
+    picture: decodedPayload.picture,
+    givenName: decodedPayload.given_name,
+    familyName: decodedPayload.family_name,
+    authProvider: "google",
+  };
 }

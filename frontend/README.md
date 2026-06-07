@@ -1,5 +1,15 @@
 # React + Vite
 
+## Google Sign-In
+
+Create a local `frontend/.env.local` file with your Google OAuth client id:
+
+```env
+VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+```
+
+The Google OAuth client must allow the local origin `http://localhost:5173` and `http://127.0.0.1:5173`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
