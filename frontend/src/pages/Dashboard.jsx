@@ -1,158 +1,190 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 export default function Dashboard() {
+  const [battle, setBattle] = useState(null);
+  const [weeklyChallenge, setWeeklyChallenge] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("http://127.0.0.1:4010/storyline", {
+      headers: {
+        Authorization: "Bearer mock-token",
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        setBattle(data[0]);
+      })
+      .catch((error) => {
+        console.error(error);
+        setError("Dashboard data could not be loaded.");
+      });
+
+    fetch("http://127.0.0.1:4010/weekly_challenges", {
+      headers: {
+        Authorization: "Bearer mock-token",
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        setWeeklyChallenge(data[0]);
+      })
+      .catch((error) => {
+        console.error(error);
+      });
+  }, []);
+
+  const completedChallenges =
+    battle?.monster_challenges?.filter((c) => c.finished).length || 0;
+
+  const totalChallenges =
+    battle?.monster_challenges?.length || 0;
+
   return (
-    <div className="min-h-screen bg-darkBg text-white p-8">
+    <div className="min-h-screen bg-darkBg text-white">
+      <div className="flex">
+        <aside className="w-64 min-h-screen bg-[#0b1220] border-r border-white/5 p-6 hidden lg:block">
+          <h1 className="text-2xl font-bold text-primary mb-10">
+            RunQuest
+          </h1>
 
-      <div className="max-w-7xl mx-auto space-y-8">
+          <nav className="space-y-2">
+            <SidebarItem text="Dashboard" to="/dashboard" active />
+            <SidebarItem text="Activities" to="/activities" />
+            <SidebarItem text="Characters" to="/characters" />
+            <SidebarItem text="Monsters" to="/monsters" />
+            <SidebarItem text="Challenges" to="/challenges" />
+            <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
+            <SidebarItem text="Profile" to="/profile" />
+          </nav>
+        </aside>
 
-        <div className="grid md:grid-cols-3 gap-6">
-
-          <Card>
-            <div className="w-full h-40 flex items-center justify-center mb-4">
-              <img
-                src="/run.jpg"
-                className="max-h-full max-w-full object-contain rounded"
-              />
-            </div>
-
-            <h3 className="font-semibold text-lg">
-              Track Your Runs
-            </h3>
-
-            <p className="text-sm text-gray-300">
-              Sync with Strava and log your activities
-            </p>
-          </Card>
-
-          <Link to="/characters">
-            <Card clickable>
-
-              <div className="w-full h-40 flex items-center justify-center mb-4">
-                <img
-                  src="/character.jpg"
-                  className="max-h-full max-w-full object-contain rounded"
-                />
-              </div>
-
-              <h3 className="font-semibold text-lg">
-                Level Up Your Hero
-              </h3>
-
-              <p className="text-sm text-gray-300">
-                Create and upgrade your character
-              </p>
-
-            </Card>
-          </Link>
-
-          <Card>
-            <div className="w-full h-40 flex items-center justify-center mb-4">
-              <img
-                src="/monster.jpg"
-                className="max-h-full max-w-full object-contain rounded"
-              />
-            </div>
-
-            <h3 className="font-semibold text-lg">
-              Battle Monsters
-            </h3>
-
-            <p className="text-sm text-gray-300">
-              Fight creatures and earn rewards
-            </p>
-          </Card>
-
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-
-          <Card>
-            <h3 className="font-semibold mb-2">
-              Level 8 Ranger
-            </h3>
-
-            <p className="text-sm text-gray-300">
-              XP: 3450 / 4200
+        <main className="flex-1 p-8">
+          <div className="mb-10">
+            <p className="text-textSecondary text-sm">
+              Home / Dashboard
             </p>
 
-            <div className="w-full bg-gray-700 h-2 rounded mt-3">
-              <div className="bg-accent h-2 rounded w-3/4"></div>
-            </div>
-          </Card>
+            <h1 className="text-5xl font-bold mt-2">
+              Dashboard
+            </h1>
 
-          <Card>
-            <h3 className="font-semibold mb-2">
-              Today's Quest
-            </h3>
-
-            <p className="text-sm text-gray-300">
-              Run 5 km
+            <p className="text-gray-400 mt-3">
+              Overview of your current RunQuest progress.
             </p>
+          </div>
 
-            <p className="text-sm text-gray-300">
-              Defeat the Goblin
+          {error && (
+            <p className="text-red-400 mb-6">
+              {error}
             </p>
-          </Card>
+          )}
 
-          <Card>
-            <h3 className="font-semibold text-accent text-xl">
-              +250 XP
-            </h3>
+          <div className="grid lg:grid-cols-2 gap-6 mb-8">
+            <StatusCard
+              title="Current Character"
+              value="Ranger"
+              text="Mock character data until backend integration."
+            />
 
-            <p className="text-sm text-gray-300">
-              Quest Completed
-            </p>
-          </Card>
+            <StatusCard
+              title="Weekly Challenge"
+              value={weeklyChallenge?.category || "Loading..."}
+              text={
+                weeklyChallenge?.description ||
+                "Loading weekly challenge..."
+              }
+            />
+          </div>
 
-        </div>
+          <div className="grid lg:grid-cols-3 gap-6">
+            <DashboardCard
+              to="/characters"
+              image="/character.jpg"
+              title="Characters"
+              text="View your current character and prepare your hero."
+            />
 
-        <div className="grid md:grid-cols-2 gap-6">
+            <DashboardCard
+              to="/challenges"
+              image={battle?.monster?.image || "/monster.jpg"}
+              title="Challenges"
+              text={`${completedChallenges} of ${totalChallenges} monster challenges completed.`}
+            />
 
-          <Card>
-            <h3 className="font-semibold mb-4">
-              This Week's Challenge
-            </h3>
-
-            <div className="w-full bg-gray-700 h-3 rounded">
-              <div className="bg-gradient-to-r from-green-400 via-yellow-400 to-red-500 h-3 rounded w-4/5"></div>
-            </div>
-
-            <p className="text-sm mt-2 text-gray-300">
-              8 / 10 km
-            </p>
-          </Card>
-
-          <Card>
-            <h3 className="font-semibold mb-4">
-              Achievements
-            </h3>
-
-            <ul className="space-y-2 text-sm text-gray-300">
-              <li>Trail Explorer</li>
-              <li>Monster Slayer</li>
-              <li>Early Bird</li>
-            </ul>
-          </Card>
-
-        </div>
-
+            <DashboardCard
+              to="/weekly-challenge"
+              image="/run.jpg"
+              title="Weekly Challenge"
+              text={
+                weeklyChallenge
+                  ? `${Math.round(
+                      weeklyChallenge.progression * 100
+                    )}% completed`
+                  : "Loading weekly challenge..."
+              }
+            />
+          </div>
+        </main>
       </div>
-
     </div>
   );
 }
 
-function Card({ children, clickable }) {
+function SidebarItem({ text, to, active }) {
   return (
-    <div
-      className={`bg-darkSurface p-6 rounded-xl shadow-md transition-all duration-200 ${
-        clickable
-          ? "hover:shadow-xl hover:scale-[1.02] cursor-pointer border border-white/5 hover:border-primary"
-          : "hover:shadow-xl hover:scale-[1.02]"
+    <Link
+      to={to}
+      className={`block px-4 py-3 rounded-xl transition text-sm ${
+        active
+          ? "bg-primary text-white"
+          : "text-gray-300 hover:bg-white/5 hover:text-white"
       }`}
     >
-      {children}
+      {text}
+    </Link>
+  );
+}
+
+function StatusCard({ title, value, text }) {
+  return (
+    <div className="bg-darkSurface rounded-2xl p-6 shadow-lg border border-white/5">
+      <p className="text-textSecondary text-sm mb-3">
+        {title}
+      </p>
+
+      <h2 className="text-2xl font-semibold">
+        {value}
+      </h2>
+
+      <p className="text-gray-400 text-sm mt-3">
+        {text}
+      </p>
     </div>
+  );
+}
+
+function DashboardCard({ to, image, title, text }) {
+  return (
+    <Link to={to}>
+      <div className="bg-darkSurface rounded-2xl p-6 shadow-lg border border-white/5 hover:border-primary hover:scale-[1.02] transition h-full">
+        <div className="w-full h-44 flex items-center justify-center mb-5 bg-[#111827] rounded-xl border border-white/10 overflow-hidden">
+          <img
+            src={image}
+            alt={title}
+            className="max-h-full max-w-full object-contain"
+          />
+        </div>
+
+        <h2 className="text-2xl font-semibold mb-3">
+          {title}
+        </h2>
+
+        <p className="text-gray-400 text-sm">
+          {text}
+        </p>
+      </div>
+    </Link>
   );
 }
