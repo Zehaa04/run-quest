@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import {Injectable, NotFoundException} from '@nestjs/common';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -55,15 +55,56 @@ export class CharactersService {
     });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} character`;
+  async findOne(userId: number, characterId: number) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    return character;
   }
 
-  update(id: number, dto: UpdateCharacterDto) {
-    return `This action updates a #${id} character`;
+  async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    if (updateCharacterDto.name) character.name = updateCharacterDto.name;
+    if (updateCharacterDto.sex) character.sex = updateCharacterDto.sex;
+    if (updateCharacterDto.race) character.race = updateCharacterDto.race;
+    if (updateCharacterDto.class) character.class = updateCharacterDto.class;
+
+    character.image = `${character.sex}_${character.race}_${character.class}.png`;
+
+    return this.characterRepository.save(character);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} character`;
+  async remove(userId: number, characterId: number) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    await this.characterRepository.remove(character);
+  }
+
+  async activate(userId: number, characterId: number) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    await this.characterRepository.update(
+        { user: { id: userId } },
+        { active: false }
+    );
+    await this.characterRepository.update(characterId, { active: true });
+
+    return this.characterRepository.findOne({ where: { id: characterId } });
   }
 }

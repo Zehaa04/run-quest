@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
+import {Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, HttpCode} from '@nestjs/common';
 import { CharactersService } from './characters.service';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
@@ -25,17 +25,31 @@ export class CharactersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.charactersService.findOne(+id);
+  @UseGuards(JwtAuthGuard)
+  async findOne(@Param('id') id: number, @Req() req) {
+    const userId = req.user.id;
+    return this.charactersService.findOne(userId, +id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCharacterDto: UpdateCharacterDto) {
-    return this.charactersService.update(+id, updateCharacterDto);
+  @UseGuards(JwtAuthGuard)
+  async update(@Param('id') id: number, @Body() updateCharacterDto: UpdateCharacterDto, @Req() req) {
+    const userId = req.user.id;
+    return this.charactersService.update(userId, +id, updateCharacterDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.charactersService.remove(+id);
+  @UseGuards(JwtAuthGuard)
+  async remove(@Param('id') id: number, @Req() req) {
+    const userId = req.user.id;
+    return this.charactersService.remove(userId, +id);
+  }
+
+  @Post(':id/activate')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  async activate(@Param('id') id: string, @Req() req) {
+    const userId = req.user.id;
+    return this.charactersService.activate(userId, +id);
   }
 }
