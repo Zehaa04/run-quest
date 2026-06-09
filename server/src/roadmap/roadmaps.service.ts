@@ -4,7 +4,7 @@ import { Roadmap } from './entities/roadmap.entity';
 import { Repository } from 'typeorm';
 
 @Injectable()
-export class RoadmapService {
+export class RoadmapsService {
   constructor(
     @InjectRepository(Roadmap) private roadmapRepository: Repository<Roadmap>,
   ) { }

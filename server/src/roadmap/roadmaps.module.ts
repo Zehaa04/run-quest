@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { RoadmapService } from './roadmap.service';
-import { RoadmapController } from './roadmap.controller';
+import { RoadmapsService } from './roadmaps.service';
+import { RoadmapsController } from './roadmaps.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Character } from 'src/characters/entities/character.entity';
 import { Roadmap } from './entities/roadmap.entity';
@@ -9,10 +9,10 @@ import { Roadmap } from './entities/roadmap.entity';
   imports: [
     TypeOrmModule.forFeature([Roadmap, Character]),
   ],
-  controllers: [RoadmapController],
-  providers: [RoadmapService],
+  controllers: [RoadmapsController],
+  providers: [RoadmapsService],
   exports: [
-    RoadmapService,
+    RoadmapsService,
   ],
 })
-export class RoadmapModule { }
+export class RoadmapsModule { }

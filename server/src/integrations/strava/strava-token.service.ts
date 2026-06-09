@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { RefreshToken } from '../../auth/refresh-token.entity';
-import { User } from '../../auth/user.entity';
+import { RefreshToken } from '../../auth/entities/refresh-token.entity';
+import { User } from '../../auth/entities/user.entity';
 import * as crypto from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import type { Cache } from 'cache-manager';

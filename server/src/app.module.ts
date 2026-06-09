@@ -11,10 +11,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CharactersModule } from './characters/characters.module';
 import { CacheModule } from '@nestjs/cache-manager';
-import { RoadmapModule } from './roadmap/roadmap.module';
+import { RoadmapsModule } from './roadmap/roadmaps.module';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { BattlesModule } from './battles/battles.module';
 import { ChallengesModule } from './challenges/challenges.module';
+import {ActivitiesModule} from "./activities/activities.module";
 
 @Module({
   imports: [
@@ -45,13 +46,14 @@ import { ChallengesModule } from './challenges/challenges.module';
     }),
 
     AuthModule,
+    ActivitiesModule,
     DndModule,
     StravaModule,
     ClassesModule,
     MonstersModule,
     RacesModule,
     CharactersModule,
-    RoadmapModule,
+    RoadmapsModule,
     BattlesModule,
     ChallengesModule,
   ],

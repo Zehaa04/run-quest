@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Battle } from './entities/battle.entity';
 import { Repository } from 'typeorm';
@@ -31,7 +31,7 @@ export class BattlesService {
             { level: 3, total_distance: 1.5 },
         ];
 
-        // current battle in roadmap auf das erste battlke aus starter setzen
+        // set first battle from starter battles as the current_battle in roadmap
         const battles = await Promise.all(battleData.map(async (data) => {
             const randomMonster = await this.monstersService.getRandomMonster();
 
@@ -52,7 +52,7 @@ export class BattlesService {
         );
 
         for (let battle of saved_battles) {
-            this.challengesService.createBattleChallenges(battle.id);
+            await this.challengesService.createBattleChallenges(battle.id);
         }
         return saved_battles;
     }
@@ -127,7 +127,7 @@ export class BattlesService {
         });
 
         if (!battle) {
-            throw new NotFoundException(`Battle mit ID ${battleId} nicht gefunden`);
+            throw new NotFoundException(`Battle ${battleId} not found`);
         }
 
         if (battle.finished) {
@@ -146,7 +146,7 @@ export class BattlesService {
         }
 
         battle.finished = true;
-        this.battleRepository.save(battle);
+        await this.battleRepository.save(battle);
 
 
         const roadmap = await this.roadmapRepository.findOne({

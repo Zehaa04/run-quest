@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Patch, Param, UseGuards, Req, ConflictException } from '@nestjs/common';
-import { BattlesService } from './battles.service';
-import { JwtAuthGuard } from 'src/auth/jwt-auth-guard';
+import {Controller, Get, Param, Patch, Req, UseGuards} from '@nestjs/common';
+import {BattlesService} from './battles.service';
+import {JwtAuthGuard} from 'src/auth/guards/jwt-auth-guard';
 
 @Controller('battles')
 export class BattlesController {
@@ -19,8 +19,6 @@ export class BattlesController {
     @UseGuards(JwtAuthGuard)
     async finishBattle(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
-        const result = await this.battlesService.finishBattle(userId, +id);
-
-        return result;
+        return await this.battlesService.finishBattle(userId, +id);
     }
 }

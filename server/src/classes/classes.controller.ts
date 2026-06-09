@@ -3,10 +3,10 @@ import { ClassesService } from './classes.service';
 
 @Controller('classes')
 export class ClassesController {
-    constructor(private readonly classesSercice: ClassesService) { }
+    constructor(private readonly classesService: ClassesService) { }
     
     @Get() // GET /classes
     async getClasses() {
-        return await this.classesSercice.getClasses();
+        return await this.classesService.getClasses();
     }
 }

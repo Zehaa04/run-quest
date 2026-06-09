@@ -1,21 +1,19 @@
-import { Controller, Get, Post, UseGuards, Req, Body } from '@nestjs/common';
+import { Controller, Get, Post, UseGuards, Req } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { JwtService } from '@nestjs/jwt';
-import { RefreshTokenGuard } from './refresh-token.guard';
+import { RefreshTokenGuard } from './guards/refresh-token.guard';
 import { AuthService } from './auth.service';
-import { JwtAuthGuard } from './jwt-auth-guard';
+import { JwtAuthGuard } from './guards/jwt-auth-guard';
 
 @Controller('auth')
 export class AuthController {
     constructor(
         private authService: AuthService,
-        private jwtService: JwtService
     ) {}
 
     @Get()
     @UseGuards(AuthGuard('google'))
     async googleAuth(@Req() req) {
-        // schickt user für auth zu google
+        // sends user to google to authenticate
     }
 
     @Get('callback')
@@ -35,7 +33,7 @@ export class AuthController {
     @UseGuards(JwtAuthGuard)
     getProfile(@Req() req) {
         return {
-            message: 'Du hast Zugriff auf das geschützte Profil!',
+            message: 'You have access to the protected profile',
             user: req.user,
         };
     }

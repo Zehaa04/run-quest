@@ -4,8 +4,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { StravaController } from './strava.controller';
 import { StravaService } from './strava.service';
 import { StravaTokenService } from './strava-token.service';
-import { RefreshToken } from '../../auth/refresh-token.entity';
-import { User } from '../../auth/user.entity';
+import { RefreshToken } from '../../auth/entities/refresh-token.entity';
+import { User } from '../../auth/entities/user.entity';
 import { Activity } from 'src/activities/entity/activity.entity';
 
 @Module({

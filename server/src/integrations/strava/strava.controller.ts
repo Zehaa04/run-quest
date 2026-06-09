@@ -1,12 +1,21 @@
-import { Controller, Get, Query, HttpStatus, UseGuards, Req, UnauthorizedException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+  Req,
+  UnauthorizedException,
+  InternalServerErrorException,
+  Post, HttpCode
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { StravaService } from './strava.service';
 import { StravaTokenService } from './strava-token.service';
-import { JwtAuthGuard } from '../../auth/jwt-auth-guard';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
 import { Activity } from 'src/activities/entity/activity.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from 'src/auth/user.entity';
+import { User } from 'src/auth/entities/user.entity';
 
 @Controller('strava-connect')
 export class StravaController {
@@ -52,30 +61,21 @@ export class StravaController {
     }
   }
 
-  @Get('sync')
+  @Post('sync')
   @UseGuards(JwtAuthGuard)
-  async syncActivities(@Req() req: Request) {
+  @HttpCode(202)
+  async triggerActivitySync(@Req() req: Request) {
     try {
       const userId = (req.user as any)?.id;
       if (!userId) {
         throw new UnauthorizedException('User not authenticated');
       }
-      const result = await this.stravaService.syncActivities(userId);
 
-      const activities = await this.activityRepository.find({
-        where: { user: { id: userId } },
-        order: { start_date_local: 'DESC' },
-        take: 10,
+      this.stravaService.syncActivities(userId).catch(err => {
+        console.error(`Sync failed for user ${userId}:`, err);
       });
 
-      const athlete_level = await this.stravaService.calculateAthleteLevel(activities);
-
-      await this.userRepository.update(userId, { athlete_level: athlete_level.score });
-
-      return {
-        athlete_level,
-        result,
-      };
+      return { message: 'Sync started. Check activities list later.' };
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         throw error;
