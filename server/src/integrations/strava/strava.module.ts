@@ -7,6 +7,7 @@ import { StravaTokenService } from './strava-token.service';
 import { RefreshToken } from '../../auth/entities/refresh-token.entity';
 import { User } from '../../auth/entities/user.entity';
 import { Activity } from 'src/activities/entity/activity.entity';
+import {ActivitiesModule} from "../../activities/activities.module";
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { Activity } from 'src/activities/entity/activity.entity';
       maxRedirects: 5,
     }),
     TypeOrmModule.forFeature([RefreshToken, User, Activity]),
+      ActivitiesModule,
   ],
   controllers: [StravaController],
   providers: [StravaService, StravaTokenService],

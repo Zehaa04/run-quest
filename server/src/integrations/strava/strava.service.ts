@@ -191,34 +191,6 @@ export class StravaService {
     });
   }
 
-  async calculateAthleteLevel(runs: any[]): Promise<{ score: number; label: string; }> {
-    if (!runs || runs.length === 0) {
-      return { score: 0, label: "Beginner" };
-    }
-
-    const sortedRuns = [...runs]
-      .sort((a, b) => new Date(b.start_date_local).getTime() - new Date(a.start_date_local).getTime())
-      .slice(0, 10);
-
-    let totalScore = 0;
-
-    for (const run of sortedRuns) {
-      const paceScore = Math.min(100, (run.average_speed / 5.0) * 100);
-      const distScore = Math.min(100, (run.distance / 20000) * 100);
-      const runScore = (paceScore + distScore) / 2;
-      totalScore += runScore;
-    }
-
-    const finalScore = Math.round(totalScore / sortedRuns.length);
-
-    let label = "Beginner";
-    if (finalScore > 25) label = "Casual Runner";
-    if (finalScore > 50) label = "Advanced";
-    if (finalScore > 75) label = "Expert";
-
-    return { score: finalScore, label };
-  }
-
   async getAthlete(userId: number): Promise<any> {
     return this.makeAuthenticatedRequest(userId, async (accessToken) => {
       const athlete = await firstValueFrom(
@@ -227,28 +199,6 @@ export class StravaService {
         })
       );
       return athlete.data;
-    });
-  }
-
-  async getActivityById(userId: number, activityId: number): Promise<any> {
-    return this.makeAuthenticatedRequest(userId, async (accessToken) => {
-      const activity = await firstValueFrom(
-        this.httpService.get(`https://www.strava.com/api/v3/activities/${activityId}`, {
-          ...this.getHeaders(accessToken)
-        })
-      );
-      return activity.data;
-    });
-  }
-
-  async getActivityStats(userId: number, athleteId: number): Promise<any> {
-    return this.makeAuthenticatedRequest(userId, async (accessToken) => {
-      const stats = await firstValueFrom(
-        this.httpService.get(`https://www.strava.com/api/v3/athletes/${athleteId}/stats`, {
-          ...this.getHeaders(accessToken)
-        })
-      );
-      return stats.data;
     });
   }
 }

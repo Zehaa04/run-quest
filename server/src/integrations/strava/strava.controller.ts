@@ -10,23 +10,17 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { StravaService } from './strava.service';
-import { StravaTokenService } from './strava-token.service';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
-import { Activity } from 'src/activities/entity/activity.entity';
-import { Repository } from 'typeorm';
-import { InjectRepository } from '@nestjs/typeorm';
-import { User } from 'src/auth/entities/user.entity';
+import {ActivitiesService} from "../../activities/activities.service";
 
-@Controller('strava-connect')
+@Controller('integrations/strava')
 export class StravaController {
   constructor(
-    private readonly stravaService: StravaService,
-    private readonly stravaTokenService: StravaTokenService,
-    @InjectRepository(Activity) private activityRepository: Repository<Activity>,
-    @InjectRepository(User) private userRepository: Repository<User>,
+      private readonly activityService: ActivitiesService,
+      private readonly stravaService: StravaService,
   ) { }
 
-  @Get('login')
+  @Get('authorize')
   @UseGuards(JwtAuthGuard)
   async login(@Req() req: Request) {
     const userId = (req.user as any)?.id;
@@ -61,81 +55,24 @@ export class StravaController {
     }
   }
 
-  @Post('sync')
+  @Post('sync-activities')
   @UseGuards(JwtAuthGuard)
   @HttpCode(202)
   async triggerActivitySync(@Req() req: Request) {
-    try {
-      const userId = (req.user as any)?.id;
-      if (!userId) {
-        throw new UnauthorizedException('User not authenticated');
-      }
+    const userId = (req.user as any)?.id;
 
-      this.stravaService.syncActivities(userId).catch(err => {
-        console.error(`Sync failed for user ${userId}:`, err);
-      });
+    if (!userId) throw new UnauthorizedException('User not authenticated');
 
-      return { message: 'Sync started. Check activities list later.' };
-    } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
-      throw new InternalServerErrorException(
-        error instanceof Error ? error.message : 'Failed to sync activities'
-      );
-    }
+    this.runSync(userId).catch(err => {
+      console.error(`Sync failed for user ${userId}:`, err);
+    });
+
+    return { message: 'Sync started. Check activities list later.' };
   }
 
-  @Get('athlete-level')
-  @UseGuards(JwtAuthGuard)
-  async calculateAthleteLevel(@Req() req: Request) {
-    try {
-      const userId = (req.user as any)?.id;
-      if (!userId) {
-        throw new UnauthorizedException('User not authenticated');
-      }
-
-      const activities = await this.activityRepository.find({
-        where: { user: { id: userId } },
-        order: { start_date_local: 'DESC' },
-        take: 5,
-      });
-
-      const athlete_level = await this.stravaService.calculateAthleteLevel(activities);
-
-      return { athlete_level };
-    } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
-      throw new InternalServerErrorException(
-        error instanceof Error ? error.message : 'Failed to calculate athlete-level'
-      );
-    }
-  }
-
-  @Get('activities')
-  @UseGuards(JwtAuthGuard)
-  async getUserActivities(@Req() req: Request) {
-    try {
-      const userId = (req.user as any)?.id;
-      if (!userId) {
-        throw new UnauthorizedException('User not authenticated');
-      }
-      const activities = await this.stravaService.getAthleteActivities(userId);
-
-      return {
-        success: true,
-        activities
-      };
-    } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
-      throw new InternalServerErrorException(
-        error instanceof Error ? error.message : 'Failed to fetch activities'
-      );
-    }
+  private async runSync(userId: number) {
+    await this.stravaService.syncActivities(userId);
+    await this.activityService.updateAthleteLevel(userId);
   }
 
   @Get('athlete')
@@ -159,21 +96,5 @@ export class StravaController {
         error instanceof Error ? error.message : 'Failed to fetch athlete data'
       );
     }
-  }
-
-  @Get('tokens')
-  @UseGuards(JwtAuthGuard)
-  async getAllTokens() {
-    const tokens = await this.stravaTokenService.getAllStravaTokens();
-    return {
-      success: true,
-      count: tokens.length,
-      tokens: tokens.map(t => ({
-        userId: t.user.id,
-        provider: t.provider,
-        expiresAt: t.expires_at,
-        createdAt: t.created_at
-      }))
-    };
   }
 }

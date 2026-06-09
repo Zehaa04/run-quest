@@ -97,4 +97,11 @@ export class AuthService {
             },
         };
     }
+
+    async logout(userId: number) {
+        await this.refreshTokenRepository.delete({
+            provider: 'local',
+            user: { id: userId }
+        });
+    }
 }

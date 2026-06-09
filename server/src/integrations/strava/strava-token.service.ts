@@ -178,15 +178,6 @@ export class StravaTokenService {
     await this.refreshTokenRepository.save(token);
   }
 
-  async getRefreshTokenRecord(userId: number): Promise<RefreshToken | null> {
-    return await this.refreshTokenRepository.findOne({
-      where: {
-        user: { id: userId},
-        provider: 'strava'
-      }
-    });
-  }
-
   async isStravaConnected(userId: number): Promise<boolean> {
     const token = await this.refreshTokenRepository.findOne({
       where: {
@@ -195,15 +186,5 @@ export class StravaTokenService {
       }
     });
     return !!token;
-  }
-
-  async getUserByEmail(email: string): Promise<User | null> {
-    return await this.userRepository.findOne({ where: { email } });
-  }
-
-  async getAllStravaTokens(): Promise<RefreshToken[]> {
-    return await this.refreshTokenRepository.find({
-      where: { provider: 'strava' }
-    });
   }
 }
