@@ -15,6 +15,14 @@ export class BattlesController {
         return this.battlesService.findOne(userId, +id);
     }
 
+    @Get(':id/challenges')
+    @UseGuards(JwtAuthGuard)
+    async findChallenges(@Param('id') id: string, @Req() req) {
+        const userId = req.user.id;
+        const battle = await this.battlesService.findOne(userId, +id);
+        return battle.challenges;
+    }
+
     @Patch(':id/finish')
     @UseGuards(JwtAuthGuard)
     async finishBattle(@Param('id') id: string, @Req() req) {

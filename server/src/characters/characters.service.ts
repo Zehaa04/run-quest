@@ -57,7 +57,8 @@ export class CharactersService {
 
   async findOne(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId, user: { id: userId } }
+      where: { id: characterId, user: { id: userId } },
+      relations: ['roadmap']
     });
 
     if (!character) throw new NotFoundException('Character not found');

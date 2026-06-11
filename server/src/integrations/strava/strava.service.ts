@@ -201,4 +201,15 @@ export class StravaService {
       return athlete.data;
     });
   }
+
+  async checkConnection(userId: number): Promise<{ connected: boolean; connectUrl?: string }> {
+    const { accessToken, refreshToken } = await this.stravaTokenService.getStravaTokens(userId);
+    const connected = Boolean(accessToken || refreshToken);
+
+    if (connected) {
+      return { connected: true };
+    }
+
+    return { connected: false, connectUrl: this.getAuthorizationUrl(userId) };
+  }
 }

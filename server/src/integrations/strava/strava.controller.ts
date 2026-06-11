@@ -6,9 +6,9 @@ import {
   Req,
   UnauthorizedException,
   InternalServerErrorException,
-  Post, HttpCode
+  Post, HttpCode, Res
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { StravaService } from './strava.service';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
 import {ActivitiesService} from "../../activities/activities.service";
@@ -32,26 +32,25 @@ export class StravaController {
   }
 
   @Get('callback')
-  async callback(@Query('code') code: string, @Query('state') state: string) {
+  async callback(
+      @Query('code') code: string,
+      @Query('state') state: string,
+      @Res() res: Response,
+  ) {
+    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+
     try {
       const userId = parseInt(state);
       if (isNaN(userId)) {
         throw new Error('Invalid state parameter');
       }
 
-      const result = await this.stravaService.exchangeCodeForTokens(code, userId);
+      await this.stravaService.exchangeCodeForTokens(code, userId);
 
-      return {
-        success: true,
-        message: 'Successfully connected with Strava',
-        athlete: result.tokens.athlete,
-        activitiesCount: result.activitiesCount,
-      };
+      return res.redirect(`${frontendUrl}/profile?strava=connected`);
     } catch (error) {
       console.error('Strava OAuth error:', error);
-      throw new InternalServerErrorException(
-        error instanceof Error ? error.message : 'Failed to connect with Strava'
-      );
+      return res.redirect(`${frontendUrl}/profile?strava=error`);
     }
   }
 
@@ -96,5 +95,15 @@ export class StravaController {
         error instanceof Error ? error.message : 'Failed to fetch athlete data'
       );
     }
+  }
+
+  @Get('status')
+  @UseGuards(JwtAuthGuard)
+  async getStatus(@Req() req: Request) {
+    const userId = (req.user as any)?.id;
+    if (!userId) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+    return this.stravaService.checkConnection(userId);
   }
 }
