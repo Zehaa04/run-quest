@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { API_URL } from "../config";
 
 export default function Monsters() {
 
   const [monsters, setMonsters] = useState([]);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:4010/monsters")
+    fetch(`${API_URL}/monsters`)
       .then((res) => res.json())
       .then((data) => {
         setMonsters(data);

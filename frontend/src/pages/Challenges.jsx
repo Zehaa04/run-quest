@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { API_URL } from "../config";
 
 export default function Page() {
 
@@ -8,7 +9,7 @@ export default function Page() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:4010/storyline", {
+    fetch(`${API_URL}/storyline`, {
       headers: {
         Authorization: "Bearer mock-token",
       },

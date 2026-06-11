@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { API_URL } from "../config";
 import defaultCharacterImage from "../assets/characters/male_dwarf_barbarian.png";
 
 export default function Profile() {
@@ -17,7 +18,7 @@ export default function Profile() {
 
   useEffect(() => {
     Promise.all([
-      fetch("http://127.0.0.1:4010/users/1337", {
+      fetch(`${API_URL}/users/1337`, {
         headers: authHeader,
       }).then((response) => {
         if (!response.ok) {
@@ -26,7 +27,7 @@ export default function Profile() {
         return response.json();
       }),
 
-      fetch("http://127.0.0.1:4010/characters", {
+      fetch(`${API_URL}/characters`, {
         headers: authHeader,
       }).then((response) => {
         if (!response.ok) {
@@ -35,7 +36,7 @@ export default function Profile() {
         return response.json();
       }),
 
-      fetch("http://127.0.0.1:4010/activities", {
+      fetch(`${API_URL}/activities`, {
         headers: authHeader,
       }).then((response) => {
         if (!response.ok) {
@@ -44,7 +45,7 @@ export default function Profile() {
         return response.json();
       }),
 
-      fetch("http://127.0.0.1:4010/storyline", {
+      fetch(`${API_URL}/storyline`, {
         headers: authHeader,
       }).then((response) => {
         if (!response.ok) {
@@ -53,7 +54,7 @@ export default function Profile() {
         return response.json();
       }),
 
-      fetch("http://127.0.0.1:4010/strava_connect", {
+      fetch(`${API_URL}/strava_connect`, {
         method: "POST",
         headers: authHeader,
       }).then((response) => {

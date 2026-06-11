@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { API_URL } from "../config";
 
 export default function Characters() {
 
   const [character, setCharacter] = useState(null);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:4010/characters", {
+    fetch(`${API_URL}/characters`, {
       headers: {
         Authorization: "Bearer mock-token",
       },

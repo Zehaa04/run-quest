@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { API_URL } from "../config";
 
 export default function Dashboard() {
   const [battle, setBattle] = useState(null);
@@ -7,7 +8,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:4010/storyline", {
+    fetch(`${API_URL}/storyline`, {
       headers: {
         Authorization: "Bearer mock-token",
       },
@@ -21,7 +22,7 @@ export default function Dashboard() {
         setError("Dashboard data could not be loaded.");
       });
 
-    fetch("http://127.0.0.1:4010/weekly_challenges", {
+    fetch(`${API_URL}/weekly_challenges`, {
       headers: {
         Authorization: "Bearer mock-token",
       },

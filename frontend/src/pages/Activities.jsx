@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { API_URL } from "../config";
 
 export default function Activities() {
   const [activities, setActivities] = useState([]);
@@ -7,7 +8,7 @@ export default function Activities() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:4010/activities", {
+    fetch(`${API_URL}/activities`, {
       headers: {
         Authorization: "Bearer mock-token",
       },
