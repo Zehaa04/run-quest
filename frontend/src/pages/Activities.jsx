@@ -97,6 +97,7 @@ export default function Activities() {
                         <SidebarItem text="Activities" to="/activities" active />
                         <SidebarItem text="Characters" to="/characters" />
                         <SidebarItem text="Monsters" to="/monsters" />
+                        <SidebarItem text="Roadmap" to="/roadmap" />
                         <SidebarItem text="Challenges" to="/challenges" />
                         <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
                         <SidebarItem text="Profile" to="/profile" />

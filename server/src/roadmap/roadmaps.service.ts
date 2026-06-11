@@ -21,7 +21,7 @@ export class RoadmapsService {
           user: { id: userId }
         }
       },
-      relations: ['character', 'current_battle', 'battles', 'battles.challenges']
+      relations: ['character', 'current_battle', 'current_battle.challenges', 'battles', 'battles.challenges']
     });
 
     if (!roadmapEntry) {

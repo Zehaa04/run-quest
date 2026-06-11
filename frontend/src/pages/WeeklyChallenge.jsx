@@ -44,6 +44,7 @@ useEffect(() => {
             <SidebarItem text="Activities" to="/activities" />
             <SidebarItem text="Characters" to="/characters" />
             <SidebarItem text="Monsters" to="/monsters" />
+            <SidebarItem text="Roadmap" to="/roadmap" />
             <SidebarItem text="Challenges" to="/challenges" />
             <SidebarItem text="Weekly Challenge" to="/weekly-challenge" active />
             <SidebarItem text="Profile" to="/profile" />
@@ -166,19 +167,5 @@ function SidebarItem({ text, to, active }) {
     >
       {text}
     </Link>
-  );
-}
-
-function StatusRow({ label, value }) {
-  return (
-    <div className="flex justify-between border-b border-white/5 py-3 text-sm">
-      <span className="text-gray-400">
-        {label}
-      </span>
-
-      <span className="font-semibold">
-        {value}
-      </span>
-    </div>
   );
 }
