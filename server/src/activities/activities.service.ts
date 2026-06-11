@@ -11,12 +11,22 @@ export class ActivitiesService {
       @InjectRepository(User) private userRepository: Repository<User>,
   ) { }
 
-  async findAll(userId: number): Promise<Activity[]> {
-    return this.activityRepository.find({
+  async findAll(userId: number, page = 1, limit = 10): Promise<{ data: Activity[]; total: number; page: number; limit: number }> {
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+
+    const [data, total] = await this.activityRepository.findAndCount({
       where: {
         user: { id: userId }
-      }
+      },
+      order: {
+        start_date_local: 'DESC'
+      },
+      skip: (safePage - 1) * safeLimit,
+      take: safeLimit,
     });
+
+    return { data, total, page: safePage, limit: safeLimit };
   }
 
   async findOne(userId: number, id: string): Promise<Activity> {

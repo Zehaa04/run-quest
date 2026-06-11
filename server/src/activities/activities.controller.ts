@@ -1,4 +1,4 @@
-import {Controller, Get, Param, Req, UseGuards} from '@nestjs/common';
+import {Controller, Get, Param, Query, Req, UseGuards} from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
 import {JwtAuthGuard} from "../auth/guards/jwt-auth-guard";
 
@@ -8,10 +8,18 @@ export class ActivitiesController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  findAll(@Req() req: any) {
+  findAll(
+      @Req() req: any,
+      @Query('page') page?: string,
+      @Query('limit') limit?: string,
+  ) {
     const userId = req.user.id;
 
-    return this.activitiesService.findAll(userId);
+    return this.activitiesService.findAll(
+        userId,
+        page ? parseInt(page, 10) : undefined,
+        limit ? parseInt(limit, 10) : undefined,
+    );
   }
 
   @Get(':id')
