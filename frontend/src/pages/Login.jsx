@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { generateCodeVerifier, generateCodeChallenge, generateState } from "../utils/pkce";
 import "./Login.css";
 
@@ -7,6 +7,10 @@ const REDIRECT_URI = `${window.location.origin}/auth/callback`;
 
 export default function Login() {
   const isConfigured = Boolean(GOOGLE_CLIENT_ID);
+
+  if (localStorage.getItem("access_token")) {
+    return <Navigate to="/profile" replace />;
+  }
 
   async function handleGoogleLogin() {
     const codeVerifier = generateCodeVerifier();

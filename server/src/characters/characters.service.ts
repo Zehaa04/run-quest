@@ -53,9 +53,9 @@ export class CharactersService {
       relations: ['roadmap', 'roadmap.current_battle']
     });
 
-    return characters.map(({ roadmap, ...character }) => ({
+    return characters.map((character) => ({
       ...character,
-      roadmap_level: roadmap?.current_battle?.level ?? null,
+      roadmap_level: character.roadmap?.current_battle?.level ?? null,
     }));
   }
 
@@ -64,12 +64,12 @@ export class CharactersService {
       where: { id: characterId, user: { id: userId } },
       relations: ['roadmap', 'roadmap.current_battle']
     });
+
     if (!character) throw new NotFoundException('Character not found');
 
-    const { roadmap, ...rest } = character;
     return {
-      ...rest,
-      roadmap_level: roadmap?.current_battle?.level ?? null,
+      ...character,
+      roadmap_level: character.roadmap?.current_battle?.level ?? null,
     };
   }
 

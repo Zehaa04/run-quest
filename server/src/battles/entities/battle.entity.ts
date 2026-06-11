@@ -1,6 +1,6 @@
 import { Challenge } from 'src/challenges/entities/challenge.entity';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, UpdateDateColumn, OneToOne, OneToMany } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
 
 @Entity()
 export class Battle {
@@ -11,7 +11,7 @@ export class Battle {
   level!: number;
 
   @OneToMany(() => Challenge, challenge => challenge.battle)
-  challenges!: Challenge;
+  challenges!: Challenge[];
 
   @ManyToOne(() => Roadmap, roadmap => roadmap.current_battle, {
     onDelete: 'CASCADE',
