@@ -48,22 +48,29 @@ export class CharactersService {
   }
 
   async findAll(userId: number) {
-    return await this.characterRepository.find({
-      where: {
-        user: { id: userId }
-      }
+    const characters = await this.characterRepository.find({
+      where: { user: { id: userId } },
+      relations: ['roadmap', 'roadmap.current_battle']
     });
+
+    return characters.map(({ roadmap, ...character }) => ({
+      ...character,
+      roadmap_level: roadmap?.current_battle?.level ?? null,
+    }));
   }
 
   async findOne(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
       where: { id: characterId, user: { id: userId } },
-      relations: ['roadmap']
+      relations: ['roadmap', 'roadmap.current_battle']
     });
-
     if (!character) throw new NotFoundException('Character not found');
 
-    return character;
+    const { roadmap, ...rest } = character;
+    return {
+      ...rest,
+      roadmap_level: roadmap?.current_battle?.level ?? null,
+    };
   }
 
   async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
