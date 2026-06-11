@@ -6,7 +6,9 @@ export class RefreshToken {
     @PrimaryGeneratedColumn()
     id!: number;
 
-    @ManyToOne(() => User, user => user.refresh_tokens)
+    @ManyToOne(() => User, user => user.refresh_tokens, {
+        onDelete: 'CASCADE',
+    })
     user!: User;
 
     @Column({ default: 'unkown' })
