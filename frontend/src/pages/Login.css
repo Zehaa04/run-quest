@@ -1,0 +1,36 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+
+}
+.title {
+  color: #4a5d6f;
+
+}
+.page {
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+}
+.card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  padding: 2rem;
+  border-radius: 12px;
+  width: 320px;
+  text-align: center;
+}
+.outerCard {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  padding: 2rem;
+  border-radius: 12px;
+  width: 380px;
+  text-align: center;
+}
+
+.googleButton {
+  min-height: 44px;
+  min-width: 280px;
+}

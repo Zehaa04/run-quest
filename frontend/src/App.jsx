@@ -1,0 +1,37 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+
+import Dashboard from "./pages/Dashboard";
+import Activities from "./pages/Activities";
+import Characters from "./pages/Characters";
+import Monsters from "./pages/Monsters";
+import Challenges from "./pages/Challenges";
+import Profile from "./pages/Profile";
+import WeeklyChallenge from "./pages/WeeklyChallenge";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+
+      <Routes>
+
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/activities" element={<Activities />} />
+        <Route path="/characters" element={<Characters />} />
+        <Route path="/monsters" element={<Monsters />} />
+        <Route path="/challenges" element={<Challenges />} />
+        <Route path="/weekly-challenge" element={<WeeklyChallenge />} />
+        <Route path="/profile" element={<Profile />} />
+
+      </Routes>
+
+    </BrowserRouter>
+  );
+}
