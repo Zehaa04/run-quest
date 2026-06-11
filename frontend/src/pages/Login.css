@@ -33,4 +33,22 @@ body {
 .googleButton {
   min-height: 44px;
   min-width: 280px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  background: #fff;
+  color: #3c4043;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.googleButton:hover:not(:disabled) {
+  background-color: #f7f8f8;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.3);
+}
+
+.googleButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

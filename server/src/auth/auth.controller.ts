@@ -1,11 +1,11 @@
-import {Controller, Get, Post, UseGuards, Req, HttpCode} from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
+import {Body, Controller, Get, Post, UseGuards, Req, HttpCode} from '@nestjs/common';
 import { RefreshTokenGuard } from './guards/refresh-token.guard';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth-guard';
 import {InjectRepository} from "@nestjs/typeorm";
 import {User} from "./entities/user.entity";
 import {Repository} from "typeorm";
+import { GoogleTokenDto } from './dto/google-token.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -14,17 +14,10 @@ export class AuthController {
         @InjectRepository(User) private userRepository: Repository<User>,
     ) {}
 
-    @Get('login')
-    @UseGuards(AuthGuard('google'))
-    async googleAuth(@Req() req) {
-        // sends user to google to authenticate
-    }
-
-    @Get('callback')
-    @UseGuards(AuthGuard('google'))
-    googleAuthRedirect(@Req() req) {
-        const user = req.user;
-        return this.authService.login(user);
+    @Post('google/token')
+    @HttpCode(200)
+    async googleToken(@Body() dto: GoogleTokenDto) {
+        return this.authService.loginWithGoogle(dto);
     }
 
     @Post('refresh')
