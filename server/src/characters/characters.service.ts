@@ -1,0 +1,110 @@
+import {Injectable, NotFoundException} from '@nestjs/common';
+import { CreateCharacterDto } from './dto/create-character.dto';
+import { UpdateCharacterDto } from './dto/update-character.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Character } from './entities/character.entity';
+import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
+import { BattlesService } from 'src/battles/battles.service';
+
+@Injectable()
+export class CharactersService {
+  constructor(
+    @InjectRepository(Character) private characterRepository: Repository<Character>,
+    @InjectRepository(Roadmap) private roadmapRepository: Repository<Roadmap>,
+    private readonly battleService: BattlesService,
+  ) { }
+
+  async create(userId: number, dto: CreateCharacterDto) {
+    if (!userId) {
+      throw new Error('No user ID provided');
+    }
+    
+    await this.characterRepository.update(
+      { user: { id: userId }, active: true },
+      { active: false }
+    );
+    
+    const characterEntity = this.characterRepository.create({
+      ...dto,
+      user: { id: userId },
+      active: true,
+      image: `${dto.sex}_${dto.race}_${dto.class}.png`
+    });
+    
+    const savedCharacter = await this.characterRepository.save(characterEntity);
+    
+    const roadmap = this.roadmapRepository.create({
+      character: savedCharacter,
+    });
+    await this.roadmapRepository.save(roadmap);
+
+    await this.battleService.createStarterBattles(roadmap);
+    
+    return await this.characterRepository.findOne({
+      where: { id: savedCharacter.id },
+      relations: ['roadmap'],
+    });
+  }
+
+  async findAll(userId: number) {
+    return await this.characterRepository.find({
+      where: {
+        user: { id: userId }
+      }
+    });
+  }
+
+  async findOne(userId: number, characterId: number) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    return character;
+  }
+
+  async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    if (updateCharacterDto.name) character.name = updateCharacterDto.name;
+    if (updateCharacterDto.sex) character.sex = updateCharacterDto.sex;
+    if (updateCharacterDto.race) character.race = updateCharacterDto.race;
+    if (updateCharacterDto.class) character.class = updateCharacterDto.class;
+
+    character.image = `${character.sex}_${character.race}_${character.class}.png`;
+
+    return this.characterRepository.save(character);
+  }
+
+  async remove(userId: number, characterId: number) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    await this.characterRepository.remove(character);
+  }
+
+  async activate(userId: number, characterId: number) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId, user: { id: userId } }
+    });
+
+    if (!character) throw new NotFoundException('Character not found');
+
+    await this.characterRepository.update(
+        { user: { id: userId } },
+        { active: false }
+    );
+    await this.characterRepository.update(characterId, { active: true });
+
+    return this.characterRepository.findOne({ where: { id: characterId } });
+  }
+}
