@@ -55,6 +55,7 @@ export default function Dashboard() {
             <SidebarItem text="Activities" to="/activities" />
             <SidebarItem text="Characters" to="/characters" />
             <SidebarItem text="Monsters" to="/monsters" />
+            <SidebarItem text="Roadmap" to="/roadmap" />
             <SidebarItem text="Challenges" to="/challenges" />
             <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
             <SidebarItem text="Profile" to="/profile" />
