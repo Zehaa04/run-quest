@@ -1,5 +1,5 @@
 import { Battle } from 'src/battles/entities/battle.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity()
 export class Challenge {
@@ -19,6 +19,18 @@ export class Challenge {
 
   @Column({ type: 'boolean', default: false })
   finished!: boolean;
+
+  @Column({ type: 'bigint', nullable: true })
+  used_activity_id!: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  used_activity_name!: string | null;
+
+  @Column({ type: 'timestamp', nullable: true })
+  used_activity_date!: Date | null;
+
+  @Column({ type: 'float', nullable: true })
+  used_activity_value!: number | null;
 
   @Column({ type: 'int', nullable: true })
   athlete_count!: number;

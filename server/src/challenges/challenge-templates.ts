@@ -1,6 +1,6 @@
 export const challengeTemplates = [
     {
-        description: "Run at least xxx km",
+        description: "Run at least xxx kilometers",
         targetField: "distance",
         minValue: 3000, // 3km
         maxValue: 42000, // 42km
@@ -36,7 +36,7 @@ export const challengeTemplates = [
         randomize: true,
     },
     {
-        description: "Reach an average speed of at least xxx km/h",
+        description: "Reach an average speed of at least xxx kilometers per hour",
         targetField: "average_speed",
         minValue: 1.4, // 5.04kmh
         maxValue: 4.2, // 15.12kmh
@@ -44,7 +44,7 @@ export const challengeTemplates = [
         randomize: false,
     },
     {
-        description: "Hit a top speed of at least xxx km/h",
+        description: "Hit a top speed of at least xxx kilometers per hour",
         targetField: "max_speed",
         minValue: 4.3, // 15.48 kmh
         maxValue: 9, // 32.4 kmh
@@ -60,7 +60,7 @@ export const challengeTemplates = [
         randomize: false,
     },
     {
-        description: "Maintain an average heart rate of xxx bpm at most",
+        description: "Maintain an average heart rate of xxx beats per minute at most",
         targetField: "average_heartrate",
         minValue: 120,
         maxValue: 165,
@@ -68,7 +68,7 @@ export const challengeTemplates = [
         randomize: false,
     },
     {
-        description: "Do not exceed a heart rate of xxx bpm at any point",
+        description: "Do not exceed a heart rate of xxx beats per minute at any point",
         targetField: "max_heartrate",
         minValue: 170,
         maxValue: 195,

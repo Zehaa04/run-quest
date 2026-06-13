@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { UpdateChallengeDto } from './dto/update-challenge.dto';
 import { Challenge } from './entities/challenge.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -74,14 +73,14 @@ export class ChallengesService {
 
     // Format Map
     const formatMap: Record<string, (v: any) => string> = {
-      distance: (v) => `${Math.round(v / 1000 * 10) / 10} km`,
-      moving_time: (v) => `${Math.ceil(v / 60)} min`,
-      average_speed: (v) => `${Math.round(v * 3.6 * 10) / 10} km/h`,
-      max_speed: (v) => `${Math.round(v * 3.6 * 10) / 10} km/h`,
-      average_cadence: (v) => `${Math.ceil(v * 2)} spm`,
-      total_elevation_gain: (v) => `${Math.ceil(v)} m`,
-      max_heartrate: (v) => `${Math.ceil(v)} bpm`,
-      average_heartrate: (v) => `${Math.floor(v)} bpm`,
+      distance: (v) => `${Math.round(v / 1000 * 10) / 10}`,
+      moving_time: (v) => `${Math.ceil(v / 60)}`,
+      average_speed: (v) => `${Math.round(v * 3.6 * 10) / 10}`,
+      max_speed: (v) => `${Math.round(v * 3.6 * 10) / 10}`,
+      average_cadence: (v) => `${Math.ceil(v * 2)}`,
+      total_elevation_gain: (v) => `${Math.ceil(v)}`,
+      max_heartrate: (v) => `${Math.ceil(v)}`,
+      average_heartrate: (v) => `${Math.floor(v)}`,
       athlete_count: (v) => `${v}`,
       start_date_local: (v) => v,
     };
@@ -96,10 +95,6 @@ export class ChallengesService {
       target_value: targetValue,
       readable_value: readableValue,
     };
-  }
-
-  findAll() {
-    return `This action returns all challenges`;
   }
 
   async findOne(challengeId: number) {
@@ -120,13 +115,5 @@ export class ChallengesService {
       throw new NotFoundException(`Challenge with ID ${challengeId} not found or not associated to the requesting user`);
     }
     return challenge;
-  }
-
-  update(id: number, dto: UpdateChallengeDto) {
-    return `This action updates a #${id} challenge`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} challenge`;
   }
 }
