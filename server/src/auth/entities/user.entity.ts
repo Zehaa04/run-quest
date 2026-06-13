@@ -29,8 +29,8 @@ export class User {
   @OneToMany(() => Activity, activity => activity.user)
   activities!: Activity[];
 
-  @Column({ nullable: true })
-  strava_id!: number;
+  @Column({ type: 'int', nullable: true })
+  strava_id!: number | null;
 
   @Column({ nullable: true, default: 0 })
   athlete_level!: number;

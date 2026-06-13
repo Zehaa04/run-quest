@@ -5,6 +5,7 @@ import { AxiosError } from 'axios';
 import { StravaTokenService } from './strava-token.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Activity } from 'src/activities/entity/activity.entity';
+import { User } from 'src/auth/entities/user.entity';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -14,9 +15,10 @@ export class StravaService {
   private readonly redirectUri = process.env.STRAVA_REDIRECT_URI;
 
   constructor(
-    private readonly httpService: HttpService,
-    private readonly stravaTokenService: StravaTokenService,
-    @InjectRepository(Activity) private activityRepository: Repository<Activity>,
+      private readonly httpService: HttpService,
+      private readonly stravaTokenService: StravaTokenService,
+      @InjectRepository(Activity) private activityRepository: Repository<Activity>,
+      @InjectRepository(User) private userRepository: Repository<User>,
   ) { }
 
   getAuthorizationUrl(userId: number): string {
@@ -26,12 +28,12 @@ export class StravaService {
 
   async exchangeCodeForTokens(code: string, userId: number): Promise<any> {
     const tokenResponse = await firstValueFrom(
-      this.httpService.post('https://www.strava.com/oauth/token', {
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        code: code,
-        grant_type: 'authorization_code'
-      })
+        this.httpService.post('https://www.strava.com/oauth/token', {
+          client_id: this.clientId,
+          client_secret: this.clientSecret,
+          code: code,
+          grant_type: 'authorization_code'
+        })
     );
 
     const tokens = tokenResponse.data;
@@ -65,34 +67,34 @@ export class StravaService {
     }
 
     const response = await firstValueFrom(
-      this.httpService.post('https://www.strava.com/oauth/token', {
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        refresh_token: refreshToken,
-        grant_type: 'refresh_token'
-      })
+        this.httpService.post('https://www.strava.com/oauth/token', {
+          client_id: this.clientId,
+          client_secret: this.clientSecret,
+          refresh_token: refreshToken,
+          grant_type: 'refresh_token'
+        })
     );
 
     const newTokens = response.data;
 
     await this.stravaTokenService.updateRefreshToken(
-      userId,
-      newTokens.refresh_token,
-      newTokens.expires_in
+        userId,
+        newTokens.refresh_token,
+        newTokens.expires_in
     );
 
     await this.stravaTokenService.updateAccessTokenInCache(
-      userId,
-      newTokens.access_token,
-      newTokens.expires_in
+        userId,
+        newTokens.access_token,
+        newTokens.expires_in
     );
 
     return newTokens.access_token;
   }
 
   private async makeAuthenticatedRequest<T>(
-    userId: number,
-    requestFn: (accessToken: string) => Promise<T>
+      userId: number,
+      requestFn: (accessToken: string) => Promise<T>
   ): Promise<T> {
     try {
       const accessToken = await this.getValidAccessToken(userId);
@@ -146,10 +148,10 @@ export class StravaService {
 
       while (keepFetching) {
         const response = await firstValueFrom(
-          this.httpService.get('https://www.strava.com/api/v3/athlete/activities', {
-            ...this.getHeaders(accessToken),
-            params: { page, per_page: perPage, after: after }
-          })
+            this.httpService.get('https://www.strava.com/api/v3/athlete/activities', {
+              ...this.getHeaders(accessToken),
+              params: { page, per_page: perPage, after: after }
+            })
         );
 
         const activities = response.data;
@@ -194,9 +196,9 @@ export class StravaService {
   async getAthlete(userId: number): Promise<any> {
     return this.makeAuthenticatedRequest(userId, async (accessToken) => {
       const athlete = await firstValueFrom(
-        this.httpService.get('https://www.strava.com/api/v3/athlete', {
-          ...this.getHeaders(accessToken)
-        })
+          this.httpService.get('https://www.strava.com/api/v3/athlete', {
+            ...this.getHeaders(accessToken)
+          })
       );
       return athlete.data;
     });
@@ -211,5 +213,26 @@ export class StravaService {
     }
 
     return { connected: false, connectUrl: this.getAuthorizationUrl(userId) };
+  }
+
+  async disconnect(userId: number): Promise<boolean> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    const hadRefreshToken = await this.stravaTokenService.deleteStravaToken(userId);
+    const hadStravaId = Boolean(user?.strava_id);
+
+    if (!hadRefreshToken && !hadStravaId) {
+      return false;
+    }
+
+    await this.activityRepository.delete({ user: { id: userId } });
+
+    if (user) {
+      user.strava_id = null;
+      user.athlete_level = 0;
+      await this.userRepository.save(user);
+    }
+
+    return true;
   }
 }
