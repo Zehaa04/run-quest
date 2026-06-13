@@ -6,7 +6,11 @@ import {
   Req,
   UnauthorizedException,
   InternalServerErrorException,
-  Post, HttpCode, Res
+  NotFoundException,
+  Post,
+  Delete,
+  HttpCode,
+  Res
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StravaService } from './strava.service';
@@ -92,7 +96,7 @@ export class StravaController {
         throw error;
       }
       throw new InternalServerErrorException(
-        error instanceof Error ? error.message : 'Failed to fetch athlete data'
+          error instanceof Error ? error.message : 'Failed to fetch athlete data'
       );
     }
   }
@@ -105,5 +109,21 @@ export class StravaController {
       throw new UnauthorizedException('User not authenticated');
     }
     return this.stravaService.checkConnection(userId);
+  }
+
+  @Delete()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(204)
+  async disconnect(@Req() req: Request) {
+    const userId = (req.user as any)?.id;
+    if (!userId) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+
+    const disconnected = await this.stravaService.disconnect(userId);
+
+    if (!disconnected) {
+      throw new NotFoundException('No active Strava connection found');
+    }
   }
 }
