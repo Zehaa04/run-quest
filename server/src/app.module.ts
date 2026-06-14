@@ -16,6 +16,7 @@ import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { BattlesModule } from './battles/battles.module';
 import { ChallengesModule } from './challenges/challenges.module';
 import {ActivitiesModule} from "./activities/activities.module";
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import {ActivitiesModule} from "./activities/activities.module";
 
     AuthModule,
     ActivitiesModule,
+    UsersModule,
     DndModule,
     StravaModule,
     ClassesModule,
@@ -56,6 +58,7 @@ import {ActivitiesModule} from "./activities/activities.module";
     RoadmapsModule,
     BattlesModule,
     ChallengesModule,
+    UsersModule,
   ],
   controllers: [
     AppController
