@@ -9,10 +9,11 @@ import { Challenge } from 'src/challenges/entities/challenge.entity';
 import { User } from 'src/auth/entities/user.entity';
 import { BattlesController } from './battles.controller';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
+import { Activity } from 'src/activities/entity/activity.entity';
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([Battle, Challenge, User, Roadmap]),
+        TypeOrmModule.forFeature([Battle, Challenge, User, Roadmap, Activity]),
         MonstersModule,
         ChallengesModule,
     ],

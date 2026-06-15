@@ -4,6 +4,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "../auth/entities/user.entity";
 import { Character } from "../characters/entities/character.entity";
+import { Battle } from '../battles/entities/battle.entity';
 
 @Injectable()
 export class ActivitiesService {
@@ -11,6 +12,7 @@ export class ActivitiesService {
       @InjectRepository(Activity) private activityRepository: Repository<Activity>,
       @InjectRepository(User) private userRepository: Repository<User>,
       @InjectRepository(Character) private characterRepository: Repository<Character>,
+      @InjectRepository(Battle) private battleRepository: Repository<Battle>,
   ) { }
 
   async findAll(userId: number, page = 1, limit = 10): Promise<{ data: Activity[]; total: number; page: number; limit: number }> {
@@ -96,13 +98,23 @@ export class ActivitiesService {
       throw new NotFoundException('No current battle found');
     }
 
+    const progression = battle.progression || 0;
+    const totalDistance = battle.total_distance || 0;
+    const remaining = totalDistance - progression;
+
+    const now = Date.now();
+    if (remaining > 0) {
+      await this.battleRepository.update(battle.id, { progression: totalDistance });
+      return [];
+    }
+
+    // Mob erreicht -> Challenge-Activities seeden
     const challenges = battle.challenges || [];
     if (challenges.length === 0) {
       throw new NotFoundException('No challenges found for the current battle');
     }
 
     const seededActivities: Activity[] = [];
-    const now = Date.now();
 
     for (const [index, challenge] of challenges.entries()) {
       const base = {
@@ -121,7 +133,7 @@ export class ActivitiesService {
           ? new Date(challenge.created_at).getTime()
           : now;
       const earliestValidTime = Math.max(challengeCreatedAt, now);
-      const startDate = new Date(earliestValidTime + (index + 1) * 60 * 1000);
+      const startDate = new Date(earliestValidTime);
 
       // AT_LEAST-Felder: Activity-Wert muss >= Zielwert → 5% Puffer nach oben
       if (challenge.distance != null) base.distance = challenge.distance * 1.05;
@@ -143,7 +155,6 @@ export class ActivitiesService {
         target.setHours(hours, minutes, 0, 0);
 
         if (target.getTime() <= startDate.getTime()) {
-          target.setDate(target.getDate() + 1);
           target.setHours(hours, minutes, 0, 0);
         }
 
@@ -180,7 +191,6 @@ export class ActivitiesService {
       seededActivities.push(activity);
     }
 
-    const saved = await this.activityRepository.save(seededActivities);
-    return saved;
+    return await this.activityRepository.save(seededActivities);
   }
 }
