@@ -98,6 +98,7 @@ export class CharactersService {
     if (!character) throw new NotFoundException('Character not found');
 
     await this.characterRepository.remove(character);
+    await this.ensureActiveCharacter(userId);
   }
 
   async activate(userId: number, characterId: number) {
@@ -114,5 +115,24 @@ export class CharactersService {
     await this.characterRepository.update(characterId, { active: true });
 
     return this.characterRepository.findOne({ where: { id: characterId } });
+  }
+
+  private async ensureActiveCharacter(userId: number): Promise<void> {
+    const activeCharacter = await this.characterRepository.findOne({
+      where: { user: { id: userId }, active: true },
+    });
+
+    if (activeCharacter) {
+      return;
+    }
+
+    const fallbackCharacter = await this.characterRepository.findOne({
+      where: { user: { id: userId } },
+      order: { created_at: 'DESC', id: 'DESC' },
+    });
+
+    if (fallbackCharacter) {
+      await this.characterRepository.update(fallbackCharacter.id, { active: true });
+    }
   }
 }
