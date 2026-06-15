@@ -23,9 +23,7 @@ export class DndService {
             const { data } = await firstValueFrom(
                 this.httpService.get(`${this.baseUrl}/monsters`),
             );
-
             await this.cacheManager.set(cacheKey, data);
-
             return data;
         } catch (error) {
             if (error instanceof AxiosError) {
@@ -44,10 +42,8 @@ export class DndService {
             let { data } = await firstValueFrom(
                 this.httpService.get(`${this.baseUrl}/monsters/${monsterId}`),
             );
-
             data = { index: data.index, name: data.name, image: data.image, url: data.url };
             await this.cacheManager.set(cacheKey, data);
-
             return data;
         } catch (error) {
             if (error instanceof AxiosError) {
@@ -66,19 +62,14 @@ export class DndService {
         if (cached) return cached;
 
         try {
-            let { data } = await firstValueFrom(
+            const { data } = await firstValueFrom(
                 this.httpService.get(`${this.baseUrl}/classes`),
             );
-
             await this.cacheManager.set(cacheKey, data);
-
             return data;
         } catch (error) {
             if (error instanceof AxiosError) {
-                if (error instanceof AxiosError) {
-                    throw new InternalServerErrorException('External API communication failed');
-                }
-                throw error;
+                throw new InternalServerErrorException('External API communication failed');
             }
             throw error;
         }
@@ -90,19 +81,14 @@ export class DndService {
         if (cached) return cached;
 
         try {
-            let { data } = await firstValueFrom(
+            const { data } = await firstValueFrom(
                 this.httpService.get(`${this.baseUrl}/races`),
             );
-
             await this.cacheManager.set(cacheKey, data);
-
             return data;
         } catch (error) {
             if (error instanceof AxiosError) {
-                if (error instanceof AxiosError) {
-                    throw new InternalServerErrorException('External API communication failed');
-                }
-                throw error;
+                throw new InternalServerErrorException('External API communication failed');
             }
             throw error;
         }

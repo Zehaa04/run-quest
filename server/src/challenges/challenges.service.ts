@@ -1,17 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { Challenge } from './entities/challenge.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Battle } from '../battles/entities/battle.entity';
 import { challengeTemplates } from './challenge-templates';
 import { User } from 'src/auth/entities/user.entity';
+import { Activity } from 'src/activities/entity/activity.entity';
 
 @Injectable()
 export class ChallengesService {
   constructor(
-    @InjectRepository(Challenge) private challengeRepository: Repository<Challenge>,
-    @InjectRepository(Battle) private readonly battleRepository: Repository<Battle>,
-    @InjectRepository(User) private readonly userRepository: Repository<User>,
+      @InjectRepository(Challenge) private challengeRepository: Repository<Challenge>,
+      @InjectRepository(Battle) private readonly battleRepository: Repository<Battle>,
+      @InjectRepository(Activity) private readonly activityRepository: Repository<Activity>,
+      @InjectRepository(User) private readonly userRepository: Repository<User>,
   ) { }
 
   async createBattleChallenges(battleId: number) {
@@ -115,5 +117,121 @@ export class ChallengesService {
       throw new NotFoundException(`Challenge with ID ${challengeId} not found or not associated to the requesting user`);
     }
     return challenge;
+  }
+
+  async checkChallenge(userId: number, challengeId: number): Promise<Activity | null> {
+    const challenge = await this.challengeRepository.findOne({
+      where: {
+        id: challengeId,
+        finished: false,
+        battle: { roadmap: { character: { user: { id: userId } } } },
+      },
+      relations: ['battle', 'battle.roadmap', 'battle.roadmap.character', 'battle.roadmap.character.user'],
+    });
+
+    if (!challenge) return null;
+
+    const battle = challenge.battle;
+
+    // Mob muss erreicht sein
+    if ((battle.progression ?? 0) < (battle.total_distance ?? 0)) return null;
+
+    const activities = await this.activityRepository
+        .createQueryBuilder('activity')
+        .where('activity.user_id = :userId', { userId })
+        .andWhere(
+            "activity.start_date_local > ((:createdAt)::timestamptz AT TIME ZONE 'Europe/Berlin')",
+            { createdAt: challenge.created_at }
+        )
+        .orderBy('activity.start_date_local', 'ASC')
+        .getMany();
+
+    return activities.find((a) => this.satisfiesChallenge(a, challenge)) ?? null;
+  }
+
+  async completeChallenge(userId: number, challengeId: number): Promise<Challenge> {
+    const challenge = await this.challengeRepository.findOne({
+      where: {
+        id: challengeId,
+        finished: false,
+        battle: { roadmap: { character: { user: { id: userId } } } },
+      },
+      relations: ['battle', 'battle.roadmap', 'battle.roadmap.character', 'battle.roadmap.character.user'],
+    });
+
+    if (!challenge) {
+      throw new NotFoundException(`Challenge ${challengeId} not found or already finished`);
+    }
+
+    // Prüfe ob Mob erreicht ist
+    const battle = challenge.battle;
+    const progression = battle.progression || 0;
+    const totalDistance = battle.total_distance || 0;
+    if (progression < totalDistance) {
+      throw new ConflictException('Mob not reached yet. Complete the travel challenge first.');
+    }
+
+    const match = await this.checkChallenge(userId, challengeId);
+
+    if (!match) {
+      throw new NotFoundException('No eligible activity found for this challenge');
+    }
+
+    await this.challengeRepository.update(challengeId, {
+      finished: true,
+      used_activity_id: match.id,
+      used_activity_name: match.name ?? null,
+      used_activity_date: match.start_date_local,
+      used_activity_value: this.getUsedValue(match, challenge),
+    });
+
+    const updated = await this.challengeRepository.findOne({ where: { id: challengeId } });
+    if (!updated) throw new NotFoundException(`Challenge ${challengeId} not found`);
+    return updated;
+  }
+
+  private satisfiesChallenge(activity: Activity, challenge: Challenge): boolean {
+    // AT_LEAST-Felder
+    if (challenge.distance != null && Number(activity.distance) < challenge.distance) return false;
+    if (challenge.moving_time != null && activity.moving_time < challenge.moving_time) return false;
+    if (challenge.total_elevation_gain != null && activity.total_elevation_gain < challenge.total_elevation_gain) return false;
+    if (challenge.athlete_count != null && activity.athlete_count < challenge.athlete_count) return false;
+    if (challenge.average_speed != null && activity.average_speed < challenge.average_speed) return false;
+    if (challenge.max_speed != null && activity.max_speed < challenge.max_speed) return false;
+    if (challenge.average_cadence != null) {
+      if (activity.average_cadence == null || activity.average_cadence < challenge.average_cadence) return false;
+    }
+
+    // AT_MOST-Felder
+    if (challenge.average_heartrate != null) {
+      if (activity.average_heartrate == null || activity.average_heartrate > challenge.average_heartrate) return false;
+    }
+    if (challenge.max_heartrate != null) {
+      if (activity.max_heartrate == null || activity.max_heartrate > challenge.max_heartrate) return false;
+    }
+
+    // SPECIAL: activity.start_date_local muss VOR challenge.start_date_local (HH:mm) liegen
+    if (challenge.start_date_local != null) {
+      const [h, m] = challenge.start_date_local.split(':').map(Number);
+      const d = new Date(activity.start_date_local);
+      const activityMinutes = d.getHours() * 60 + d.getMinutes();
+      const targetMinutes = h * 60 + m;
+      if (activityMinutes >= targetMinutes) return false;
+    }
+
+    return true;
+  }
+
+  private getUsedValue(activity: Activity, challenge: Challenge): number | null {
+    if (challenge.distance != null) return Number(activity.distance);
+    if (challenge.moving_time != null) return activity.moving_time;
+    if (challenge.total_elevation_gain != null) return activity.total_elevation_gain;
+    if (challenge.athlete_count != null) return activity.athlete_count;
+    if (challenge.average_speed != null) return activity.average_speed;
+    if (challenge.max_speed != null) return activity.max_speed;
+    if (challenge.average_cadence != null) return activity.average_cadence;
+    if (challenge.average_heartrate != null) return activity.average_heartrate;
+    if (challenge.max_heartrate != null) return activity.max_heartrate;
+    return null;
   }
 }

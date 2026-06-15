@@ -1,4 +1,4 @@
-import {Controller, Get, Param, Query, Req, UseGuards} from '@nestjs/common';
+import {Controller, Get, Param, Post, Query, Req, UseGuards} from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
 import {JwtAuthGuard} from "../auth/guards/jwt-auth-guard";
 
@@ -28,5 +28,13 @@ export class ActivitiesController {
     const userId = req.user.id;
 
     return this.activitiesService.findOne(userId, id);
+  }
+
+  @Post('seed')
+  @UseGuards(JwtAuthGuard)
+  seed(@Req() req: any) {
+    const userId = req.user.id;
+
+    return this.activitiesService.seedActivitiesForCurrentBattle(userId);
   }
 }

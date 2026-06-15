@@ -39,7 +39,7 @@ export class CharactersService {
     });
     await this.roadmapRepository.save(roadmap);
 
-    await this.battleService.createStarterBattles(roadmap);
+    await this.battleService.createStarterBattle(roadmap);
     
     return await this.characterRepository.findOne({
       where: { id: savedCharacter.id },
