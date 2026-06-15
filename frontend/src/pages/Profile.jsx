@@ -15,7 +15,6 @@ const characterImages = Object.fromEntries(
 export default function Profile() {
   const [user, setUser] = useState(null);
   const [characters, setCharacters] = useState([]);
-  const [activities, setActivities] = useState([]);
   const [storyline, setStoryline] = useState([]);
   const [stravaUrl, setStravaUrl] = useState("");
   const [stravaConnected, setStravaConnected] = useState(false);
@@ -25,10 +24,9 @@ export default function Profile() {
   useEffect(() => {
     async function loadProfile() {
       try {
-        const [userData, characterData, activityData, stravaStatus] = await Promise.all([
+        const [userData, characterData, stravaStatus] = await Promise.all([
           apiFetchJson("/users/profile"),
           apiFetchJson("/characters"),
-          apiFetchJson("/activities"),
           apiFetchJson("/integrations/strava/status"),
         ]);
 
@@ -42,7 +40,6 @@ export default function Profile() {
 
         setUser(userData);
         setCharacters(characterData);
-        setActivities(activityData.data);
         setStoryline(battles);
         setStravaConnected(Boolean(stravaStatus.connected));
         setStravaUrl(stravaStatus.connectUrl || "");
@@ -63,18 +60,21 @@ export default function Profile() {
     ? characterImages[activeCharacter.image]
     : undefined;
 
-  const totalMovingTime = activities.reduce(
-    (sum, activity) => sum + (activity.moving_time || 0),
+  const completedChallenges = storyline.flatMap((battle) => battle.challenges || [])
+    .filter((challenge) => challenge.finished);
+
+  const totalMovingTime = completedChallenges.reduce(
+    (sum, challenge) => sum + getCompletedChallengeValue(challenge, "moving_time"),
     0
   );
 
-  const totalCalories = activities.reduce(
-    (sum, activity) => sum + (activity.calories || 0),
+  const totalDistance = completedChallenges.reduce(
+    (sum, challenge) => sum + getCompletedChallengeValue(challenge, "distance"),
     0
-  );
+  ) / 1000;
 
-  const totalDistance = storyline.reduce(
-    (sum, battle) => sum + (battle.total_distance || 0),
+  const totalElevationGain = completedChallenges.reduce(
+    (sum, challenge) => sum + getCompletedChallengeValue(challenge, "total_elevation_gain"),
     0
   );
 
@@ -95,7 +95,6 @@ export default function Profile() {
 
       setStravaConnected(Boolean(stravaStatus.connected));
       setStravaUrl(stravaStatus.connectUrl || "");
-      setActivities([]);
     } catch (error) {
       console.error(error);
       setError("Strava konnte nicht getrennt werden.");
@@ -160,13 +159,13 @@ export default function Profile() {
                 </h2>
 
                 <p className="text-gray-400 text-sm mb-6">
-                  Your current progress based on Strava activities and storyline data.
+                  Your current progress based on completed challenges.
                 </p>
 
                 <div className="grid md:grid-cols-3 gap-4">
                   <InfoCard label="Running Time" value={formatMovingTime(totalMovingTime)} />
-                  <InfoCard label="Total Distance" value={`${totalDistance} km`} />
-                  <InfoCard label="Calories Burned" value={totalCalories} />
+                  <InfoCard label="Total Distance" value={formatDistance(totalDistance) + " km"} />
+                  <InfoCard label="Elevation Gain" value={Math.round(totalElevationGain) + " m"} />
                 </div>
               </div>
 
@@ -297,6 +296,18 @@ function StatusRow({ label, value }) {
       </span>
     </div>
   );
+}
+
+function getCompletedChallengeValue(challenge, field) {
+  if (challenge[field] == null) {
+    return 0;
+  }
+
+  return Number(challenge.used_activity_value ?? challenge[field]) || 0;
+}
+
+function formatDistance(kilometers) {
+  return (Number(kilometers) || 0).toFixed(1);
 }
 
 function formatMovingTime(seconds) {

@@ -6,6 +6,10 @@ import { User } from "../auth/entities/user.entity";
 import { Character } from "../characters/entities/character.entity";
 import { Battle } from '../battles/entities/battle.entity';
 
+type ActivityResponse = Omit<Activity, 'distance'> & {
+  distance: number;
+};
+
 @Injectable()
 export class ActivitiesService {
   constructor(
@@ -15,7 +19,7 @@ export class ActivitiesService {
       @InjectRepository(Battle) private battleRepository: Repository<Battle>,
   ) { }
 
-  async findAll(userId: number, page = 1, limit = 10): Promise<{ data: Activity[]; total: number; page: number; limit: number }> {
+  async findAll(userId: number, page = 1, limit = 10): Promise<{ data: ActivityResponse[]; total: number; page: number; limit: number }> {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
 
@@ -26,10 +30,15 @@ export class ActivitiesService {
       take: safeLimit,
     });
 
-    return { data, total, page: safePage, limit: safeLimit };
+    return {
+      data: data.map((activity) => this.toActivityResponse(activity)),
+      total,
+      page: safePage,
+      limit: safeLimit,
+    };
   }
 
-  async findOne(userId: number, id: string): Promise<Activity> {
+  async findOne(userId: number, id: string): Promise<ActivityResponse> {
     const activity = await this.activityRepository.findOne({
       where: { id, user: { id: userId } }
     });
@@ -38,7 +47,7 @@ export class ActivitiesService {
       throw new NotFoundException(`Activity #${id} not found`);
     }
 
-    return activity;
+    return this.toActivityResponse(activity);
   }
 
   async updateAthleteLevel(userId: number) {
@@ -192,5 +201,12 @@ export class ActivitiesService {
     }
 
     return await this.activityRepository.save(seededActivities);
+  }
+
+  private toActivityResponse(activity: Activity): ActivityResponse {
+    return {
+      ...activity,
+      distance: Math.round(((Number(activity.distance) || 0) / 1000) * 100) / 100,
+    };
   }
 }
