@@ -58,7 +58,6 @@ import { UsersModule } from './users/users.module';
     RoadmapsModule,
     BattlesModule,
     ChallengesModule,
-    UsersModule,
   ],
   controllers: [
     AppController

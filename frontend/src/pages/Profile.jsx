@@ -1,7 +1,16 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { API_URL } from "../config";
-import defaultCharacterImage from "../assets/characters/male_dwarf_barbarian.png";
+import { apiFetch, apiFetchJson } from "../utils/api";
+const characterImageModules = import.meta.glob("../assets/characters/*.png", {
+  eager: true,
+  import: "default",
+});
+const characterImages = Object.fromEntries(
+  Object.entries(characterImageModules).map(([path, src]) => [
+    path.split("/").pop(),
+    src,
+  ])
+);
 
 export default function Profile() {
   const [user, setUser] = useState(null);
@@ -9,85 +18,50 @@ export default function Profile() {
   const [activities, setActivities] = useState([]);
   const [storyline, setStoryline] = useState([]);
   const [stravaUrl, setStravaUrl] = useState("");
+  const [stravaConnected, setStravaConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const authHeader = {
-    Authorization: "Bearer mock-token",
-  };
-
   useEffect(() => {
-    Promise.all([
-      fetch(`${API_URL}/users/1337`, {
-        headers: authHeader,
-      }).then((response) => {
-        if (!response.ok) {
-          throw new Error("User konnte nicht geladen werden");
-        }
-        return response.json();
-      }),
+    async function loadProfile() {
+      try {
+        const [userData, characterData, activityData, stravaStatus] = await Promise.all([
+          apiFetchJson("/users/profile"),
+          apiFetchJson("/characters"),
+          apiFetchJson("/activities"),
+          apiFetchJson("/integrations/strava/status"),
+        ]);
 
-      fetch(`${API_URL}/characters`, {
-        headers: authHeader,
-      }).then((response) => {
-        if (!response.ok) {
-          throw new Error("Characters konnten nicht geladen werden");
-        }
-        return response.json();
-      }),
+        const active = characterData.find((character) => character.active) || characterData[0];
+        let battles = [];
 
-      fetch(`${API_URL}/activities`, {
-        headers: authHeader,
-      }).then((response) => {
-        if (!response.ok) {
-          throw new Error("Activities konnten nicht geladen werden");
+        if (active?.roadmap?.id) {
+          const roadmap = await apiFetchJson(`/roadmaps/${active.roadmap.id}`);
+          battles = roadmap.battles || [];
         }
-        return response.json();
-      }),
-
-      fetch(`${API_URL}/storyline`, {
-        headers: authHeader,
-      }).then((response) => {
-        if (!response.ok) {
-          throw new Error("Storyline konnte nicht geladen werden");
-        }
-        return response.json();
-      }),
-
-      fetch(`${API_URL}/strava_connect`, {
-        method: "POST",
-        headers: authHeader,
-      }).then((response) => {
-        if (!response.ok) {
-          throw new Error("Strava-Link konnte nicht geladen werden");
-        }
-        return response.json();
-      }),
-    ])
-      .then(([userData, characterData, activityData, storylineData, stravaData]) => {
-        console.log("User Mock:", userData);
-        console.log("Characters Mock:", characterData);
-        console.log("Activities Mock:", activityData);
-        console.log("Storyline Mock:", storylineData);
-        console.log("Strava Mock:", stravaData);
 
         setUser(userData);
         setCharacters(characterData);
-        setActivities(activityData);
-        setStoryline(storylineData);
-        setStravaUrl(stravaData);
-      })
-      .catch((error) => {
+        setActivities(activityData.data);
+        setStoryline(battles);
+        setStravaConnected(Boolean(stravaStatus.connected));
+        setStravaUrl(stravaStatus.connectUrl || "");
+      } catch (error) {
         console.error(error);
         setError("Profildaten konnten nicht geladen werden.");
-      })
-      .finally(() => {
+      } finally {
         setLoading(false);
-      });
+      }
+    }
+
+    loadProfile();
   }, []);
 
   const activeCharacter =
     characters.find((character) => character.active) || characters[0];
+  const activeCharacterImage = activeCharacter?.image
+    ? characterImages[activeCharacter.image]
+    : undefined;
 
   const totalMovingTime = activities.reduce(
     (sum, activity) => sum + (activity.moving_time || 0),
@@ -105,6 +79,28 @@ export default function Profile() {
   );
 
   const finishedBattles = storyline.filter((battle) => battle.finished).length;
+  const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.email || "Unknown";
+
+  async function handleDisconnectStrava() {
+    try {
+      const response = await apiFetch("/integrations/strava", {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        throw new Error("Strava konnte nicht getrennt werden");
+      }
+
+      const stravaStatus = await apiFetchJson("/integrations/strava/status");
+
+      setStravaConnected(Boolean(stravaStatus.connected));
+      setStravaUrl(stravaStatus.connectUrl || "");
+      setActivities([]);
+    } catch (error) {
+      console.error(error);
+      setError("Strava konnte nicht getrennt werden.");
+    }
+  }
 
   return (
     <div className="min-h-screen bg-darkBg text-white">
@@ -152,7 +148,7 @@ export default function Profile() {
                 </h2>
 
                 <div className="grid md:grid-cols-3 gap-4">
-                  <InfoCard label="Username" value={user?.username || "Unknown"} />
+                  <InfoCard label="Name" value={displayName} />
                   <InfoCard label="User ID" value={user?.id || "-"} />
                   <InfoCard label="Athlete Level" value={user?.athlete_level || "-"} />
                 </div>
@@ -196,20 +192,21 @@ export default function Profile() {
                 <h2 className="text-2xl font-semibold mb-4">
                   Active Character
                 </h2>
-
-                <img
-                  src={defaultCharacterImage}
-                  alt="active character"
-                  className="w-full h-64 object-cover rounded-xl border border-white/10 mb-5"
-                />
+                {activeCharacterImage && (
+                  <img
+                    src={activeCharacterImage}
+                    alt={activeCharacter?.name || "active character"}
+                    className="w-full h-64 object-cover rounded-xl border border-white/10 mb-5"
+                  />
+                )}
 
                 <h3 className="text-xl font-semibold">
                   {activeCharacter?.name || "No character selected"}
                 </h3>
 
                 <p className="text-gray-400 text-sm mt-2">
-                  {activeCharacter?.race?.name || "Unknown Race"} ·{" "}
-                  {activeCharacter?.class?.name || "Unknown Class"}
+                  {activeCharacter?.race || "Unknown Race"} ·{" "}
+                  {activeCharacter?.class || "Unknown Class"}
                 </p>
 
                 <div className="mt-5 space-y-3">
@@ -230,15 +227,26 @@ export default function Profile() {
                 </h2>
 
                 <p className="text-gray-400 text-sm mb-5">
-                  Connect your Strava account to import activities.
+                  {stravaConnected
+                    ? "Your Strava account is connected."
+                    : "Connect your Strava account to import activities."}
                 </p>
-
-                <a
-                  href={stravaUrl || "#"}
-                  className="block text-center bg-primary hover:bg-primaryDark px-4 py-2 rounded-lg text-sm font-medium transition"
-                >
-                  Connect Strava
-                </a>
+                {stravaConnected ? (
+                  <button
+                    type="button"
+                    onClick={handleDisconnectStrava}
+                    className="block w-full text-center bg-primary hover:bg-primaryDark px-4 py-2 rounded-lg text-sm font-medium transition"
+                  >
+                    Disconnect Strava
+                  </button>
+                ) : (
+                  <a
+                    href={stravaUrl || "#"}
+                    className="block text-center bg-primary hover:bg-primaryDark px-4 py-2 rounded-lg text-sm font-medium transition"
+                  >
+                    Connect Strava
+                  </a>
+                )}
               </div>
             </div>
           </div>

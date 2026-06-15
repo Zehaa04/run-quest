@@ -9,6 +9,18 @@ export class UsersService {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
   ) {}
 
+  async findProfile(userId: number): Promise<User> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
   async removeOwnUser(authenticatedUserId: number, userId: number): Promise<void> {
     if (authenticatedUserId !== userId) {
       throw new ForbiddenException('You can only delete your own user');
