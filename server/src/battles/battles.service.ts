@@ -7,6 +7,7 @@ import { MonstersService } from 'src/monsters/monsters.service';
 import { BATTLE_DESCRIPTIONS } from './battle-descriptions';
 import { ChallengesService } from 'src/challenges/challenges.service';
 import { Challenge } from 'src/challenges/entities/challenge.entity';
+import { Activity } from 'src/activities/entity/activity.entity';
 
 @Injectable()
 export class BattlesService {
@@ -14,6 +15,7 @@ export class BattlesService {
         @InjectRepository(Battle) private readonly battleRepository: Repository<Battle>,
         @InjectRepository(Challenge) private readonly challengeRepository: Repository<Challenge>,
         @InjectRepository(Roadmap) private readonly roadmapRepository: Repository<Roadmap>,
+        @InjectRepository(Activity) private readonly activityRepository: Repository<Activity>,
 
         private readonly monstersService: MonstersService,
         private readonly challengesService: ChallengesService,
@@ -24,44 +26,29 @@ export class BattlesService {
         return BATTLE_DESCRIPTIONS[randomIndex];
     }
 
-    async createStarterBattles(roadmap: Roadmap): Promise<Battle[]> {
-        const battleData = [
-            { level: 1, total_distance: 3.0 },
-            { level: 2, total_distance: 2.0 },
-            { level: 3, total_distance: 1.5 },
-        ];
-
-        // set first battle from starter battles as the current_battle in roadmap
-        const battles = await Promise.all(battleData.map(async (data) => {
-            const randomMonster = await this.monstersService.getRandomMonster();
-
-            return this.battleRepository.create({
-                level: data.level,
-                monster_id: randomMonster.index,
-                description: this.getRandomDescription(),
-                total_distance: data.total_distance,
-                roadmap: roadmap,
-            });
-        }));
-
-        const saved_battles = await this.battleRepository.save(battles);
-
+    async createStarterBattle(roadmap: Roadmap): Promise<Battle> {
+        const randomMonster = await this.monstersService.getRandomMonster();
+        const battle = this.battleRepository.create({
+            level: 1,
+            monster_id: randomMonster.index,
+            description: this.getRandomDescription(),
+            total_distance: 1500,
+            roadmap: roadmap,
+        });
+        const saved = await this.battleRepository.save(battle);
         await this.roadmapRepository.update(
-            { id: saved_battles[0].roadmap.id },
-            { current_battle: saved_battles[0] }
+            { id: saved.roadmap.id },
+            { current_battle: saved }
         );
-
-        for (let battle of saved_battles) {
-            await this.challengesService.createBattleChallenges(battle.id);
-        }
-        return saved_battles;
+        await this.challengesService.createBattleChallenges(saved.id);
+        return saved;
     }
 
     async createBattle(roadmap: Roadmap): Promise<Battle> {
         const randomMonster = await this.monstersService.getRandomMonster();
 
         const athleteLevel = roadmap.character.user.athlete_level;
-        const baseDistance = Math.random() * 14 + 1;
+        const baseDistance = (Math.random() * 14 + 1) * 1000;
         const distanceToMob = baseDistance * (1 + athleteLevel);
 
         const nextLevel = roadmap.battles.length + 1;
@@ -77,7 +64,7 @@ export class BattlesService {
         });
 
         const savedBattle = await this.battleRepository.save(battle);
-        
+
         await this.roadmapRepository.update(
             { id: savedBattle.roadmap.id },
             { current_battle: savedBattle }
@@ -177,5 +164,35 @@ export class BattlesService {
             battle: battle,
             nextBattle: nextBattle,
         };
+    }
+
+    async recalculateProgression(userId: number): Promise<void> {
+        const roadmap = await this.roadmapRepository.findOne({
+            where: {
+                character: {
+                    user: { id: userId },
+                    active: true,
+                },
+            },
+            relations: ['current_battle'],
+        });
+
+        if (!roadmap?.current_battle) return;
+
+        const battle = roadmap.current_battle;
+
+        const result = await this.activityRepository
+            .createQueryBuilder('activity')
+            .select('COALESCE(SUM(activity.distance), 0)', 'total')
+            .innerJoin('activity.user', 'user')
+            .where('user.id = :userId', { userId })
+            .andWhere('activity.start_date_local >= :since', { since: battle.created_at })
+            .getRawOne();
+
+        const progression = parseFloat(result?.total ?? '0');
+
+        await this.battleRepository.update(battle.id, {
+            progression,
+        });
     }
 }

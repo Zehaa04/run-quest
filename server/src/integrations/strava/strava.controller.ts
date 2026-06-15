@@ -16,12 +16,14 @@ import type { Request, Response } from 'express';
 import { StravaService } from './strava.service';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
 import {ActivitiesService} from "../../activities/activities.service";
+import { BattlesService } from 'src/battles/battles.service';
 
 @Controller('integrations/strava')
 export class StravaController {
   constructor(
       private readonly activityService: ActivitiesService,
       private readonly stravaService: StravaService,
+      private readonly battlesService: BattlesService,
   ) { }
 
   @Get('authorize')
@@ -76,6 +78,7 @@ export class StravaController {
   private async runSync(userId: number) {
     await this.stravaService.syncActivities(userId);
     await this.activityService.updateAthleteLevel(userId);
+    await this.battlesService.recalculateProgression(userId);
   }
 
   @Get('athlete')
