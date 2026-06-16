@@ -195,7 +195,7 @@ export default function Profile() {
                   <img
                     src={activeCharacterImage}
                     alt={activeCharacter?.name || "active character"}
-                    className="w-full h-64 object-cover rounded-xl border border-white/10 mb-5"
+                    className="w-full h-64 object-contain rounded-xl border border-white/10 mb-5"
                   />
                 )}
 
