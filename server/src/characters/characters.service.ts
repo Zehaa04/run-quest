@@ -48,6 +48,8 @@ export class CharactersService {
   }
 
   async findAll(userId: number) {
+    await this.ensureActiveCharacter(userId);
+
     const characters = await this.characterRepository.find({
       where: { user: { id: userId } },
       relations: ['roadmap', 'roadmap.current_battle']
@@ -118,21 +120,28 @@ export class CharactersService {
   }
 
   private async ensureActiveCharacter(userId: number): Promise<void> {
-    const activeCharacter = await this.characterRepository.findOne({
+    const activeCharacters = await this.characterRepository.find({
       where: { user: { id: userId }, active: true },
+      order: { created_at: 'DESC', id: 'DESC' },
     });
 
-    if (activeCharacter) {
+    if (activeCharacters.length === 1) {
       return;
     }
 
-    const fallbackCharacter = await this.characterRepository.findOne({
+    const fallbackCharacter = activeCharacters[0] ?? await this.characterRepository.findOne({
       where: { user: { id: userId } },
       order: { created_at: 'DESC', id: 'DESC' },
     });
 
-    if (fallbackCharacter) {
-      await this.characterRepository.update(fallbackCharacter.id, { active: true });
+    if (!fallbackCharacter) {
+      return;
     }
+
+    await this.characterRepository.update(
+      { user: { id: userId } },
+      { active: false }
+    );
+    await this.characterRepository.update(fallbackCharacter.id, { active: true });
   }
 }

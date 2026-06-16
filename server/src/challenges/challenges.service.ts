@@ -185,9 +185,7 @@ export class ChallengesService {
       used_activity_value: this.getUsedValue(match, challenge),
     });
 
-    const updated = await this.challengeRepository.findOne({ where: { id: challengeId } });
-    if (!updated) throw new NotFoundException(`Challenge ${challengeId} not found`);
-    return updated;
+    return this.findOne(challengeId);
   }
 
   private satisfiesChallenge(activity: Activity, challenge: Challenge): boolean {
