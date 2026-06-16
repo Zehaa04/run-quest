@@ -14,10 +14,12 @@ import Profile from "./pages/Profile";
 import WeeklyChallenge from "./pages/WeeklyChallenge";
 import CharacterDetail from "./pages/CharacterDetail.jsx";
 import Roadmap from "./pages/Roadmap.jsx";
+import LogoutButton from "./components/LogoutButton.jsx";
 
 export default function App() {
   return (
       <BrowserRouter>
+        <LogoutButton />
 
         <Routes>
 

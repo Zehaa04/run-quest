@@ -101,6 +101,36 @@ export default function Profile() {
     }
   }
 
+  async function handleDeleteAccount() {
+    if (!user?.id) {
+      return;
+    }
+
+    const confirmed = window.confirm("Diesen Account wirklich dauerhaft löschen?");
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      const response = await apiFetch("/users/" + user.id, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        throw new Error("Account konnte nicht gelöscht werden");
+      }
+
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("user");
+      window.location.href = "/login";
+    } catch (error) {
+      console.error(error);
+      setError("Account konnte nicht gelöscht werden.");
+    }
+  }
+
   return (
     <div className="min-h-screen bg-darkBg text-white">
       <div className="flex">
@@ -246,6 +276,15 @@ export default function Profile() {
                     Connect Strava
                   </a>
                 )}
+
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={!user?.id}
+                  className="mt-3 block w-full text-center bg-red-600 hover:bg-red-700 disabled:bg-red-900/60 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-sm font-medium transition"
+                >
+                  Delete Account
+                </button>
               </div>
             </div>
           </div>
