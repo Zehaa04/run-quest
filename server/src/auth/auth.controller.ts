@@ -41,6 +41,5 @@ export class AuthController {
     @HttpCode(204)
     async logout(@Req() req) {
         await this.authService.logout(req.user.id);
-        return { message: 'Logged out' };
     }
 }
