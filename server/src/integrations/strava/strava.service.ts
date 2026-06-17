@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import {HttpException, HttpStatus, Injectable} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Activity } from 'src/activities/entity/activity.entity';
 import { User } from 'src/auth/entities/user.entity';
 import { Repository } from 'typeorm';
+import halson from 'halson';
 
 @Injectable()
 export class StravaService {
@@ -63,7 +64,13 @@ export class StravaService {
     }
 
     if (!refreshToken) {
-      throw new Error('No valid Strava connection found. Please reconnect.');
+      throw new HttpException(
+          halson({
+            statusCode: HttpStatus.FAILED_DEPENDENCY,
+            message: 'No valid Strava connection found. Please reconnect.',
+          }).addLink('reconnect', '/integrations/strava/authorize'),
+          HttpStatus.FAILED_DEPENDENCY,
+      );
     }
 
     const response = await firstValueFrom(

@@ -10,13 +10,14 @@ import {
   Post,
   Delete,
   HttpCode,
-  Res
+  Res, HttpStatus, HttpException
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StravaService } from './strava.service';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
 import {ActivitiesService} from "../../activities/activities.service";
 import { BattlesService } from 'src/battles/battles.service';
+import halson from "halson";
 
 @Controller('integrations/strava')
 export class StravaController {
@@ -48,6 +49,7 @@ export class StravaController {
     try {
       const userId = parseInt(state);
       if (isNaN(userId)) {
+
         throw new Error('Invalid state parameter');
       }
 
@@ -65,13 +67,22 @@ export class StravaController {
   @HttpCode(202)
   async triggerActivitySync(@Req() req: Request) {
     const userId = (req.user as any)?.id;
-
     if (!userId) throw new UnauthorizedException('User not authenticated');
+
+    const { connected, connectUrl } = await this.stravaService.checkConnection(userId);
+    if (!connected) {
+      throw new HttpException(
+          halson({
+            statusCode: HttpStatus.FAILED_DEPENDENCY,
+            message: 'No valid Strava connection found. Please reconnect.',
+          }).addLink('reconnect', connectUrl!),
+          HttpStatus.FAILED_DEPENDENCY,
+      );
+    }
 
     this.runSync(userId).catch(err => {
       console.error(`Sync failed for user ${userId}:`, err);
     });
-
     return { message: 'Sync started. Check activities list later.' };
   }
 
@@ -84,20 +95,14 @@ export class StravaController {
   @Get('athlete')
   @UseGuards(JwtAuthGuard)
   async getAthlete(@Req() req: Request) {
+    const userId = (req.user as any)?.id;
+    if (!userId) throw new UnauthorizedException('User not authenticated');
+
     try {
-      const userId = (req.user as any)?.id;
-      if (!userId) {
-        throw new UnauthorizedException('User not authenticated');
-      }
       const athlete = await this.stravaService.getAthlete(userId);
-      return {
-        success: true,
-        athlete
-      };
+      return { success: true, athlete };
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
+      if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException(
           error instanceof Error ? error.message : 'Failed to fetch athlete data'
       );
