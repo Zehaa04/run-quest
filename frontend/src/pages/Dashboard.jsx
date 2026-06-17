@@ -55,25 +55,6 @@ export default function Dashboard() {
       battle?.challenges?.length || 0;
 
   return (
-      <div className="min-h-screen bg-darkBg text-white">
-        <div className="flex">
-          <aside className="w-64 min-h-screen bg-[#0b1220] border-r border-white/5 p-6 hidden lg:block">
-            <h1 className="text-2xl font-bold text-primary mb-10">
-              RunQuest
-            </h1>
-
-            <nav className="space-y-2">
-              <SidebarItem text="Dashboard" to="/dashboard" active />
-              <SidebarItem text="Activities" to="/activities" />
-              <SidebarItem text="Characters" to="/characters" />
-              <SidebarItem text="Monsters" to="/monsters" />
-              <SidebarItem text="Roadmap" to="/roadmap" />
-              <SidebarItem text="Challenges" to="/challenges" />
-              <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
-              <SidebarItem text="Profile" to="/profile" />
-            </nav>
-          </aside>
-
           <main className="flex-1 p-8">
             <div className="mb-10">
               <p className="text-textSecondary text-sm">
@@ -150,25 +131,9 @@ export default function Dashboard() {
                 </>
             )}
           </main>
-        </div>
-      </div>
   );
 }
 
-function SidebarItem({ text, to, active }) {
-  return (
-      <Link
-          to={to}
-          className={`block px-4 py-3 rounded-xl transition text-sm ${
-              active
-                  ? "bg-primary text-white"
-                  : "text-gray-300 hover:bg-white/5 hover:text-white"
-          }`}
-      >
-        {text}
-      </Link>
-  );
-}
 
 function StatusCard({ title, value, text }) {
   return (

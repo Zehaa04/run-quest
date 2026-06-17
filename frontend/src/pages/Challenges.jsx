@@ -100,22 +100,6 @@ export default function Challenges() {
     const canFinishBattle = !battle?.finished && completedCount >= CHALLENGES_REQUIRED && mobReached;
 
     return (
-        <div className="min-h-screen bg-darkBg text-white">
-            <div className="flex">
-                <aside className="w-64 min-h-screen bg-[#0b1220] border-r border-white/5 p-6 hidden lg:block">
-                    <h1 className="text-2xl font-bold text-primary mb-10">RunQuest</h1>
-                    <nav className="space-y-2">
-                        <SidebarItem text="Dashboard" to="/dashboard" />
-                        <SidebarItem text="Activities" to="/activities" />
-                        <SidebarItem text="Characters" to="/characters" />
-                        <SidebarItem text="Monsters" to="/monsters" />
-                        <SidebarItem text="Roadmap" to="/roadmap" />
-                        <SidebarItem text="Challenges" to="/challenges" active />
-                        <SidebarItem text="Weekly Challenge" to="/weekly-challenge" />
-                        <SidebarItem text="Profile" to="/profile" />
-                    </nav>
-                </aside>
-
                 <main className="flex-1 p-8">
                     <div className="flex justify-between items-start mb-10">
                         <div>
@@ -295,23 +279,9 @@ export default function Challenges() {
                         <p className="text-gray-400">No active battle found.</p>
                     )}
                 </main>
-            </div>
-        </div>
     );
 }
 
-function SidebarItem({ text, to, active }) {
-    return (
-        <Link
-            to={to}
-            className={`block px-4 py-3 rounded-xl transition text-sm ${
-                active ? "bg-primary text-white" : "text-gray-300 hover:bg-white/5 hover:text-white"
-            }`}
-        >
-            {text}
-        </Link>
-    );
-}
 
 function ChallengeItem({ challenge, canComplete, onFinished }) {
     const [finishing, setFinishing] = useState(false);

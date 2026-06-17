@@ -14,32 +14,31 @@ import Profile from "./pages/Profile";
 import WeeklyChallenge from "./pages/WeeklyChallenge";
 import CharacterDetail from "./pages/CharacterDetail.jsx";
 import Roadmap from "./pages/Roadmap.jsx";
-import LogoutButton from "./components/LogoutButton.jsx";
+import Layout from "./components/Layout.jsx";
 
 export default function App() {
-  return (
-      <BrowserRouter>
-        <LogoutButton />
+    return (
+        <BrowserRouter>
+            <Routes>
+                {/* Public routes */}
+                <Route path="/" element={<Landing />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/auth/callback" element={<AuthCallback />} />
 
-        <Routes>
-
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
-
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/activities" element={<Activities />} />
-          <Route path="/characters" element={<Characters />} />
-          <Route path="/characters/:id" element={<CharacterDetail />} />
-          <Route path="/monsters" element={<Monsters />} />
-          <Route path="/roadmap" element={<Roadmap />} />
-          <Route path="/challenges" element={<Challenges />} />
-          <Route path="/weekly-challenge" element={<WeeklyChallenge />} />
-          <Route path="/profile" element={<Profile />} />
-
-        </Routes>
-
-      </BrowserRouter>
-  );
+                {/* Authenticated routes — share the Sidebar layout */}
+                <Route element={<Layout />}>
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/activities" element={<Activities />} />
+                    <Route path="/characters" element={<Characters />} />
+                    <Route path="/characters/:id" element={<CharacterDetail />} />
+                    <Route path="/monsters" element={<Monsters />} />
+                    <Route path="/roadmap" element={<Roadmap />} />
+                    <Route path="/challenges" element={<Challenges />} />
+                    <Route path="/weekly-challenge" element={<WeeklyChallenge />} />
+                    <Route path="/profile" element={<Profile />} />
+                </Route>
+            </Routes>
+        </BrowserRouter>
+    );
 }
