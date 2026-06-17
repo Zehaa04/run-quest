@@ -132,9 +132,15 @@ export class BattlesService {
             throw new ConflictException(`Not enough challenges completed: ${completedChallenges}/${totalChallenges}. 2 at least.`);
         }
 
+        if (battle.progression < battle.total_distance) {
+            const remaining = battle.total_distance - battle.progression;
+            throw new ConflictException(
+                `Distance not covered: ${battle.progression}/${battle.total_distance}m completed, ${remaining}m remaining.`
+            );
+        }
+
         battle.finished = true;
         await this.battleRepository.save(battle);
-
 
         const roadmap = await this.roadmapRepository.findOne({
             where: { id: battle.roadmap.id },
