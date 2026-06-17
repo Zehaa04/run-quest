@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import { Character } from './entities/character.entity';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { BattlesService } from 'src/battles/battles.service';
+import halson from 'halson';
 
 @Injectable()
 export class CharactersService {
@@ -19,32 +20,40 @@ export class CharactersService {
     if (!userId) {
       throw new Error('No user ID provided');
     }
-    
+
     await this.characterRepository.update(
-      { user: { id: userId }, active: true },
-      { active: false }
+        { user: { id: userId }, active: true },
+        { active: false }
     );
-    
+
     const characterEntity = this.characterRepository.create({
       ...dto,
       user: { id: userId },
       active: true,
       image: `${dto.sex}_${dto.race}_${dto.class}.png`
     });
-    
+
     const savedCharacter = await this.characterRepository.save(characterEntity);
-    
+
     const roadmap = this.roadmapRepository.create({
       character: savedCharacter,
     });
     await this.roadmapRepository.save(roadmap);
 
     await this.battleService.createStarterBattle(roadmap);
-    
-    return await this.characterRepository.findOne({
+
+    const finalCharacter = await this.characterRepository.findOne({
       where: { id: savedCharacter.id },
       relations: ['roadmap'],
     });
+
+    if (!finalCharacter) {
+      throw new NotFoundException('Character could not be verified after creation');
+    }
+
+    return halson(finalCharacter)
+        .addLink('self', `/characters/${finalCharacter.id}`)
+        .addLink('roadmap', `/characters/${finalCharacter.id}/roadmap`) as any;
   }
 
   async findAll(userId: number) {

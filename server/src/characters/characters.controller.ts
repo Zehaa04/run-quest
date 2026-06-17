@@ -1,4 +1,17 @@
-import {Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, HttpCode} from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Req,
+  HttpCode,
+  Res
+} from '@nestjs/common';
+import * as express from 'express';
 import { CharactersService } from './characters.service';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
@@ -10,10 +23,18 @@ export class CharactersController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  create(@Body() createCharacterDto: CreateCharacterDto, @Req() req) {
+  async create(
+      @Body() createCharacterDto: CreateCharacterDto,
+      @Req() req,
+      @Res({ passthrough: true }) res: express.Response
+  ): Promise<any> {
     const userId = req.user.id;
 
-    return this.charactersService.create(userId, createCharacterDto);
+    const characterResource: any = await this.charactersService.create(userId, createCharacterDto);
+
+    res.setHeader('Location', `/characters/${characterResource.id}`);
+
+    return characterResource;
   }
 
   @Get()

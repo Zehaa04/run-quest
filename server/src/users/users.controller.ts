@@ -15,7 +15,7 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Get('profile')
+  @Get('me')
   @UseGuards(JwtAuthGuard)
   async getProfile(@Req() req) {
     return this.usersService.findProfile(req.user.id);

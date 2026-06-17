@@ -153,14 +153,15 @@ export class ChallengesService {
     const challenge = await this.challengeRepository.findOne({
       where: {
         id: challengeId,
-        finished: false,
         battle: { roadmap: { character: { user: { id: userId } } } },
       },
       relations: ['battle', 'battle.roadmap', 'battle.roadmap.character', 'battle.roadmap.character.user'],
     });
-
     if (!challenge) {
-      throw new NotFoundException(`Challenge ${challengeId} not found or already finished`);
+      throw new NotFoundException(`Challenge ${challengeId} not found`);
+    }
+    if (challenge.finished) {
+      throw new ConflictException(`Challenge ${challengeId} already completed`);
     }
 
     // Prüfe ob Mob erreicht ist
