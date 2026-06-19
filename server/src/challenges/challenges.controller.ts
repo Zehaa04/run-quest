@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Param, UseGuards, Req } from '@nestjs/common';
 import { ChallengesService } from './challenges.service';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
+import { toResource } from 'src/common/hypermedia';
 
 @Controller('challenges')
 export class ChallengesController {
@@ -8,8 +9,10 @@ export class ChallengesController {
 
     @Get(':id')
     @UseGuards(JwtAuthGuard)
-    findOne(@Param('id') id: string) {
-        return this.challengeService.findOne(+id);
+    async findOne(@Param('id') id: string) {
+        const challenge = await this.challengeService.findOne(+id);
+
+        return this.toChallengeResource(challenge);
     }
 
     @Get(':id/check')
@@ -17,13 +20,43 @@ export class ChallengesController {
     async check(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
         const activity = await this.challengeService.checkChallenge(userId, +id);
-        return { canComplete: activity !== null, activity: activity ?? null };
+
+        return toResource(
+            {
+                canComplete: activity !== null,
+                activity: activity ? toResource(activity, {
+                    self: `/activities/${activity.id}`,
+                    collection: '/activities',
+                }) : null,
+            },
+            {
+                self: `/challenges/${id}/check`,
+                challenge: `/challenges/${id}`,
+                complete: activity ? { href: `/challenges/${id}/complete`, method: 'POST' } : undefined,
+            },
+        );
     }
 
     @Post(':id/complete')
     @UseGuards(JwtAuthGuard)
     async complete(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
-        return this.challengeService.completeChallenge(userId, +id);
+        const challenge = await this.challengeService.completeChallenge(userId, +id);
+
+        return this.toChallengeResource(challenge);
+    }
+
+    private toChallengeResource(challenge: any) {
+        const nextChallenge = (challenge.battle?.challenges || [])
+            .filter((candidate: any) => candidate.id !== challenge.id)
+            .find((candidate: any) => !candidate.finished);
+
+        return toResource(challenge, {
+            self: '/challenges/' + challenge.id,
+            check: '/challenges/' + challenge.id + '/check',
+            battle: challenge.battle?.id ? '/battles/' + challenge.battle.id : undefined,
+            nextChallenge: nextChallenge ? '/challenges/' + nextChallenge.id : undefined,
+            activity: challenge.used_activity_id ? '/activities/' + challenge.used_activity_id : undefined,
+        });
     }
 }

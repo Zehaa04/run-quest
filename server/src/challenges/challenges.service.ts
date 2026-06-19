@@ -104,6 +104,7 @@ export class ChallengesService {
       where: { id: challengeId },
       relations: {
         battle: {
+          challenges: true,
           roadmap: {
             character: {
               user: true,

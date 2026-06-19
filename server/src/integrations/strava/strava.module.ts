@@ -9,6 +9,7 @@ import { User } from '../../auth/entities/user.entity';
 import { Activity } from 'src/activities/entity/activity.entity';
 import { ActivitiesModule } from "../../activities/activities.module";
 import { BattlesModule } from 'src/battles/battles.module';
+import { CharactersModule } from 'src/characters/characters.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { BattlesModule } from 'src/battles/battles.module';
     TypeOrmModule.forFeature([RefreshToken, User, Activity]),
     ActivitiesModule,
     BattlesModule,
+    CharactersModule,
   ],
   controllers: [StravaController],
   providers: [StravaService, StravaTokenService],

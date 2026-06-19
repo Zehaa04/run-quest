@@ -17,7 +17,9 @@ import { StravaService } from './strava.service';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
 import {ActivitiesService} from "../../activities/activities.service";
 import { BattlesService } from 'src/battles/battles.service';
+import { CharactersService } from 'src/characters/characters.service';
 import halson from "halson";
+import { toResource } from 'src/common/hypermedia';
 
 @Controller('integrations/strava')
 export class StravaController {
@@ -25,6 +27,7 @@ export class StravaController {
       private readonly activityService: ActivitiesService,
       private readonly stravaService: StravaService,
       private readonly battlesService: BattlesService,
+      private readonly charactersService: CharactersService,
   ) { }
 
   @Get('authorize')
@@ -35,7 +38,17 @@ export class StravaController {
       throw new UnauthorizedException('User not authenticated');
     }
     const authUrl = this.stravaService.getAuthorizationUrl(userId);
-    return { url: authUrl };
+
+    return toResource(
+      {
+        authorizationUrl: authUrl,
+      },
+      {
+        self: '/integrations/strava/authorize',
+        authorizationUrl: authUrl,
+        callback: '/integrations/strava/callback',
+      },
+    );
   }
 
   @Get('callback')
@@ -80,10 +93,21 @@ export class StravaController {
       );
     }
 
+    const characters = await this.charactersService.findAll(userId);
+    const activeCharacter = characters.find((character: any) => character.active);
+
     this.runSync(userId).catch(err => {
       console.error(`Sync failed for user ${userId}:`, err);
     });
-    return { message: 'Sync started. Check activities list later.' };
+
+    return toResource(
+      { message: 'Sync started. Check activities list later.' },
+      {
+        self: { href: '/integrations/strava/sync-activities', method: 'POST' },
+        activities: '/activities',
+        character: activeCharacter ? '/characters/' + activeCharacter.id : '/characters',
+      },
+    );
   }
 
   private async runSync(userId: number) {

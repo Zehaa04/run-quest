@@ -1,6 +1,7 @@
-import {Controller, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards} from '@nestjs/common';
+import {Controller, Get, HttpCode, HttpStatus, Param, Patch, Req, UseGuards} from '@nestjs/common';
 import {BattlesService} from './battles.service';
 import {JwtAuthGuard} from 'src/auth/guards/jwt-auth-guard';
+import { toResource } from 'src/common/hypermedia';
 
 @Controller('battles')
 export class BattlesController {
@@ -12,7 +13,9 @@ export class BattlesController {
     @UseGuards(JwtAuthGuard)
     async findOne(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
-        return this.battlesService.findOne(userId, +id);
+        const battle = await this.battlesService.findOne(userId, +id);
+
+        return this.addBattleLinks(battle);
     }
 
     @Get(':id/challenges')
@@ -20,14 +23,68 @@ export class BattlesController {
     async findChallenges(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
         const battle = await this.battlesService.findOne(userId, +id);
-        return battle.challenges;
+        const challenges = battle.challenges || [];
+        const linkedChallenges = challenges.map((challenge: any) => this.addChallengeLinks(challenge));
+
+        const response = {
+            data: linkedChallenges,
+            total: challenges.length,
+        };
+
+        return toResource(response, {
+            self: `/battles/${battle.id}/challenges`,
+            battle: `/battles/${battle.id}`,
+        });
     }
 
-    @Post(':id/finish')
+    @Patch(':id/finish')
     @UseGuards(JwtAuthGuard)
     @HttpCode(HttpStatus.OK)
     async finishBattle(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
-        return await this.battlesService.finishBattle(userId, +id);
+        const result = await this.battlesService.finishBattle(userId, +id);
+
+        const finishedBattle = result.battle
+            ? this.addBattleLinks(result.battle)
+            : undefined;
+        const nextBattle = result.nextBattle
+            ? this.addBattleLinks(result.nextBattle)
+            : undefined;
+
+        const response = {
+            ...result,
+            battle: finishedBattle,
+            nextBattle: nextBattle,
+        };
+
+        return toResource(response, {
+            self: { href: `/battles/${id}/finish`, method: 'PATCH' },
+            battle: `/battles/${id}`,
+            roadmap: result.battle?.roadmap?.id
+                ? `/roadmaps/${result.battle.roadmap.id}`
+                : undefined,
+        });
+    }
+
+    private addBattleLinks(battle: any) {
+        const completedChallenges = (battle.challenges || []).filter((challenge: any) => challenge.finished).length;
+        const canFinish = !battle.finished
+            && completedChallenges >= 2
+            && (battle.progression ?? 0) >= (battle.total_distance ?? 0);
+
+        return toResource(battle, {
+            self: '/battles/' + battle.id,
+            challenges: '/battles/' + battle.id + '/challenges',
+            finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'PATCH' } : undefined,
+            roadmap: battle.roadmap?.id ? '/roadmaps/' + battle.roadmap.id : undefined,
+            monster: battle.monster_id ? '/monsters/' + battle.monster_id : undefined,
+        });
+    }
+
+    private addChallengeLinks(challenge: any) {
+        return toResource(challenge, {
+            self: `/challenges/${challenge.id}`,
+            check: `/challenges/${challenge.id}/check`,
+        });
     }
 }

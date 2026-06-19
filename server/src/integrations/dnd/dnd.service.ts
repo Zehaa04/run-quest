@@ -20,9 +20,9 @@
             @Inject(CACHE_MANAGER) private cacheManager: Cache
         ) { }
 
-        async fetchMonsters(): Promise<string[]> {
+        async fetchMonsters(): Promise<any> {
             const cacheKey = 'dnd_monsters';
-            const cachedMonsters = await this.cacheManager.get<string[]>(cacheKey);
+            const cachedMonsters = await this.cacheManager.get<any>(cacheKey);
             if (cachedMonsters) return cachedMonsters;
 
             try {

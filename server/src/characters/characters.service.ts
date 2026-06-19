@@ -6,7 +6,6 @@ import { Repository } from 'typeorm';
 import { Character } from './entities/character.entity';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { BattlesService } from 'src/battles/battles.service';
-import halson from 'halson';
 
 @Injectable()
 export class CharactersService {
@@ -51,9 +50,7 @@ export class CharactersService {
       throw new NotFoundException('Character could not be verified after creation');
     }
 
-    return halson(finalCharacter)
-        .addLink('self', `/characters/${finalCharacter.id}`)
-        .addLink('roadmap', `/characters/${finalCharacter.id}/roadmap`) as any;
+    return finalCharacter;
   }
 
   async findAll(userId: number) {
@@ -125,7 +122,7 @@ export class CharactersService {
     );
     await this.characterRepository.update(characterId, { active: true });
 
-    return this.characterRepository.findOne({ where: { id: characterId } });
+    return this.findOne(userId, characterId);
   }
 
   private async ensureActiveCharacter(userId: number): Promise<void> {

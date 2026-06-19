@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
+import { toResource } from 'src/common/hypermedia';
 import { UsersService } from './users.service';
 
 @Controller('users')
@@ -18,7 +19,14 @@ export class UsersController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   async getProfile(@Req() req) {
-    return this.usersService.findProfile(req.user.id);
+    const profile = await this.usersService.findProfile(req.user.id);
+
+    return toResource(profile, {
+      self: '/users/me',
+      characters: '/characters',
+      activities: '/activities',
+      stravaStatus: '/integrations/strava/status',
+    });
   }
 
   @Delete(':id')
