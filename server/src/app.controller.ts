@@ -13,15 +13,6 @@ export class AppController {
       {
         self: '/',
         googleLogin: { href: '/auth/google/token', method: 'POST' },
-        refreshToken: { href: '/auth/refresh', method: 'POST' },
-        logout: { href: '/auth/logout', method: 'POST' },
-        users: '/users/me',
-        characters: '/characters',
-        activities: '/activities',
-        monsters: '/monsters',
-        races: '/races',
-        classes: '/classes',
-        strava: '/integrations/strava/status',
       },
     );
   }
