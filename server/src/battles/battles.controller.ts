@@ -1,4 +1,4 @@
-import {Controller, Get, HttpCode, HttpStatus, Param, Patch, Req, UseGuards} from '@nestjs/common';
+import {Controller, Get, HttpCode, HttpStatus, Param, Post, Patch, Req, UseGuards} from '@nestjs/common';
 import {BattlesService} from './battles.service';
 import {JwtAuthGuard} from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
@@ -37,7 +37,7 @@ export class BattlesController {
         });
     }
 
-    @Patch(':id/finish')
+    @Post(':id/finish')
     @UseGuards(JwtAuthGuard)
     @HttpCode(HttpStatus.OK)
     async finishBattle(@Param('id') id: string, @Req() req) {
@@ -58,7 +58,7 @@ export class BattlesController {
         };
 
         return toResource(response, {
-            self: { href: `/battles/${id}/finish`, method: 'PATCH' },
+            self: { href: `/battles/${id}/finish`, method: 'POST' },
             battle: `/battles/${id}`,
             roadmap: result.battle?.roadmap?.id
                 ? `/roadmaps/${result.battle.roadmap.id}`
@@ -75,7 +75,7 @@ export class BattlesController {
         return toResource(battle, {
             self: '/battles/' + battle.id,
             challenges: '/battles/' + battle.id + '/challenges',
-            finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'PATCH' } : undefined,
+            finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'POST' } : undefined,
             roadmap: battle.roadmap?.id ? '/roadmaps/' + battle.roadmap.id : undefined,
             monster: battle.monster_id ? '/monsters/' + battle.monster_id : undefined,
         });

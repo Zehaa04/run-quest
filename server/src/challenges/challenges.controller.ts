@@ -54,6 +54,7 @@ export class ChallengesController {
         return toResource(challenge, {
             self: '/challenges/' + challenge.id,
             check: '/challenges/' + challenge.id + '/check',
+            complete: !challenge.finished ? { href: '/challenges/' + challenge.id + '/complete', method: 'POST' } : undefined,
             battle: challenge.battle?.id ? '/battles/' + challenge.battle.id : undefined,
             nextChallenge: nextChallenge ? '/challenges/' + nextChallenge.id : undefined,
             activity: challenge.used_activity_id ? '/activities/' + challenge.used_activity_id : undefined,
