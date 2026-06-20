@@ -41,7 +41,7 @@ export class RoadmapsController {
       {
         self: `/battles/${battle.id}`,
         challenges: `/battles/${battle.id}/challenges`,
-        finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'PATCH' } : undefined,
+        finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'POST' } : undefined,
         monster: battle.monster_id ? `/monsters/${battle.monster_id}` : undefined,
       },
     );
@@ -51,6 +51,7 @@ export class RoadmapsController {
     return toResource(challenge, {
       self: `/challenges/${challenge.id}`,
       check: `/challenges/${challenge.id}/check`,
+      complete: !challenge.finished ? { href: '/challenges/' + challenge.id + '/complete', method: 'POST' } : undefined,
     });
   }
 }
