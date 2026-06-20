@@ -45,5 +45,13 @@ export class ActivitiesController {
     return activity;
   }
 
+  @Post('seed')
+  @UseGuards(JwtAuthGuard)
+  seed(@Req() req: any) {
+    const userId = req.user.id;
+
+    return this.activitiesService.seedActivitiesForCurrentBattle(userId);
+  }
+
 
 }
