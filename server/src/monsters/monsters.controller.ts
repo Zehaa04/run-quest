@@ -1,8 +1,10 @@
-import { Controller, Get, Param, Header, UseInterceptors, Query } from '@nestjs/common';
+import {Controller, Get, Param, Header, UseInterceptors, Query, Res} from '@nestjs/common';
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { toResource } from 'src/common/hypermedia';
 import { MonstersService } from './monsters.service';
 import { GetMonstersQueryDto } from './dto/get-monsters-query.dto';
+import { Response } from 'express';
+import sharp from "sharp";
 
 @Controller('monsters')
 @UseInterceptors(CacheInterceptor)
@@ -46,6 +48,24 @@ export class MonstersController {
             collection: '/monsters',
             dndApi: monster.url,
         });
+    }
+
+    // monsters.controller.ts
+    @Get(':monsterId/image')
+    @CacheTTL(86400 * 1000)
+    @Header('Cache-Control', 'public, max-age=86400')
+    async getMonsterImage(@Param('monsterId') monsterId: string, @Res() res) {
+        const imageUrl = `https://www.dnd5eapi.co/api/images/monsters/${monsterId}.png`;
+        const response = await fetch(imageUrl);
+        const buffer = Buffer.from(await response.arrayBuffer());
+
+        const compressed = await sharp(buffer)
+            .webp({ quality: 75 })
+            .resize(400, 400, { fit: 'inside', withoutEnlargement: true })
+            .toBuffer();
+
+        res.setHeader('Content-Type', 'image/webp');
+        res.send(compressed);
     }
 
     private toMonsterListItem(monster: any) {

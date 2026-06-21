@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import {apiFetch} from "../utils/api.js";
 
 const NAV_ITEMS = [
   { text: "Dashboard", to: "/dashboard" },
   { text: "Activities", to: "/activities" },
   { text: "Characters", to: "/characters" },
-  { text: "Monsters", to: "/monsters" },
   { text: "Roadmap", to: "/roadmap" },
   { text: "Challenges", to: "/challenges" },
   { text: "Weekly Challenge", to: "/weekly-challenge" },

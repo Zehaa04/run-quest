@@ -1,6 +1,7 @@
 import {Link} from "react-router-dom";
 import {useEffect, useState} from "react";
 import {apiFetchJson} from "../utils/api";
+import {API_URL} from "../config.js";
 
 const CHALLENGES_REQUIRED = 2;
 
@@ -210,7 +211,7 @@ export default function Challenges() {
                                 <div className="absolute inset-0 animate-pulse bg-white/5"
                                      id={`skeleton-${battle.monster_id}`}/>
                                 <img
-                                    src={`https://www.dnd5eapi.co${monster?.image}`}
+                                    src={`${API_URL}/monsters/${battle.monster_id}/image`}
                                     alt={monster?.name || battle.monster_id}
                                     className="w-full h-full object-contain"
                                     onLoad={() => {
