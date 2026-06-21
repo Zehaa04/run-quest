@@ -18,7 +18,6 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth-guard';
 import {ActivitiesService} from "../../activities/activities.service";
 import { BattlesService } from 'src/battles/battles.service';
 import { CharactersService } from 'src/characters/characters.service';
-import halson from "halson";
 import { toResource } from 'src/common/hypermedia';
 
 @Controller('integrations/strava')
@@ -85,10 +84,10 @@ export class StravaController {
     const { connected, connectUrl } = await this.stravaService.checkConnection(userId);
     if (!connected) {
       throw new HttpException(
-          halson({
-            statusCode: HttpStatus.FAILED_DEPENDENCY,
-            message: 'No valid Strava connection found. Please reconnect.',
-          }).addLink('reconnect', connectUrl!),
+          toResource(
+              { statusCode: HttpStatus.FAILED_DEPENDENCY, message: 'No valid Strava connection found. Please reconnect.' },
+              { reconnect: connectUrl! },
+          ),
           HttpStatus.FAILED_DEPENDENCY,
       );
     }

@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from 'src/auth/entities/user.entity';
@@ -21,11 +21,7 @@ export class UsersService {
     return user;
   }
 
-  async removeOwnUser(authenticatedUserId: number, userId: number): Promise<void> {
-    if (authenticatedUserId !== userId) {
-      throw new ForbiddenException('You can only delete your own user');
-    }
-
+  async remove(userId: number): Promise<void> {
     const result = await this.userRepository.delete(userId);
 
     if (result.affected === 0) {

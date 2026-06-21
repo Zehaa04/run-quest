@@ -3,8 +3,6 @@ import {
   Delete,
   Get, Header,
   HttpCode,
-  Param,
-  ParseIntPipe,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -30,13 +28,10 @@ export class UsersController {
     });
   }
 
-  @Delete(':id')
+  @Delete('me')
   @UseGuards(JwtAuthGuard)
   @HttpCode(204)
-  async removeOwnUser(
-    @Param('id', ParseIntPipe) id: number,
-    @Req() req,
-  ): Promise<void> {
-    await this.usersService.removeOwnUser(req.user.id, id);
+  async removeOwnUser(@Req() req) {
+    await this.usersService.remove(req.user.id);
   }
 }

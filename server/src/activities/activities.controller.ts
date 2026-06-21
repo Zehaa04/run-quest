@@ -30,7 +30,6 @@ export class ActivitiesController {
     return toResource(
         {
           ...result,
-          data: result.data,
         },
         {
           self: `/activities?page=${result.page}&limit=${result.limit}`,
