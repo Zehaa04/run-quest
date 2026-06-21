@@ -21,19 +21,20 @@ export default function Challenges() {
                 const characters = data._embedded?.characters ?? [];
                 const active = characters.find((c) => c.active) || characters[0] || null;
 
-                if (!active?.roadmap?.id) {
+                if (!active?._links?.roadmap) {
                     console.warn("No active character or roadmap found.");
                     setBattle(null);
                     return;
                 }
 
-                const roadmap = await apiFetchJson(`/roadmaps/${active.roadmap.id}`);
+                const roadmap = await apiFetchJson(active._links.roadmap.href);
+
                 const currentBattle = roadmap.current_battle || null;
                 setBattle(currentBattle);
 
-                if (currentBattle?.monster_id) {
+                if (currentBattle?._links?.monster) {
                     try {
-                        const monsterData = await apiFetchJson(`/monsters/${currentBattle.monster_id}`);
+                        const monsterData = await apiFetchJson(currentBattle._links.monster.href);
                         setMonster(monsterData);
                     } catch (monsterErr) {
                         console.warn("Could not fetch monster details:", monsterErr);
@@ -43,7 +44,7 @@ export default function Challenges() {
                 if (currentBattle?.challenges?.length) {
                     const results = await Promise.allSettled(
                         currentBattle.challenges.map((c) =>
-                            apiFetchJson(`/challenges/${c.id}/status`)
+                            apiFetchJson(c._links.status.href)
                         )
                     );
                     const map = {};
@@ -67,7 +68,7 @@ export default function Challenges() {
         load();
     }, []);
 
-    function handleChallengeFinished(updatedChallenge) {
+    async function handleChallengeFinished(updatedChallenge) {
         setBattle((prev) => ({
             ...prev,
             challenges: prev.challenges.map((c) =>
@@ -76,15 +77,25 @@ export default function Challenges() {
         }));
         setCheckableMap((prev) => ({
             ...prev,
-            [updatedChallenge.id]: {canFinish: false},
+            [updatedChallenge.id]: { canFinish: false },
         }));
+
+        try {
+            const updatedBattle = await apiFetchJson(battle._links.self.href);
+            setBattle((prev) => ({ ...prev, _links: updatedBattle._links }));
+        } catch (err) {
+            console.error("Could not refresh battle links:", err);
+        }
     }
 
     async function handleFinishBattle() {
+        const finishLink = battle?._links?.finish;
+        if (!finishLink) return;
+
         setFinishingBattle(true);
         try {
-            const result = await apiFetchJson(`/battles/${battle.id}/finish`, {
-                method: "POST",
+            const result = await apiFetchJson(finishLink.href, {
+                method: finishLink.method || "POST",
             });
             setBattleResult(result);
             setBattle((prev) => ({...prev, finished: true}));
@@ -101,7 +112,8 @@ export default function Challenges() {
     const progression = battle?.progression || 0;
     const totalDistance = battle?.total_distance || 0;
     const mobReached = progression >= totalDistance;
-    const canFinishBattle = !battle?.finished && finishedCount >= CHALLENGES_REQUIRED && mobReached;
+
+    const canFinishBattle = !!battle?._links?.finish;
 
     return (
         <main className="flex-1 p-8">
@@ -122,15 +134,13 @@ export default function Challenges() {
 
             {battleResult && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-                    <div
-                        className="bg-darkSurface rounded-2xl p-10 shadow-2xl text-center max-w-md mx-4 border border-primary/30">
+                    <div className="bg-darkSurface rounded-2xl p-10 shadow-2xl text-center max-w-md mx-4 border border-primary/30">
                         <div className="text-6xl mb-4 animate-bounce">⚔️</div>
                         <h2 className="text-3xl font-bold text-primary mb-2">Boss Defeated!</h2>
                         <p className="text-gray-300 mb-6">{battleResult.message}</p>
                         {battleResult.nextBattle && (
                             <p className="text-gray-400 text-sm mb-6">
-                                Next up: <span
-                                className="text-white font-medium">Level {battleResult.nextBattle.level}</span> — {battleResult.nextBattle.description}
+                                Next up: <span className="text-white font-medium">Level {battleResult.nextBattle.level}</span> — {battleResult.nextBattle.description}
                             </p>
                         )}
                         <div className="flex gap-3 justify-center">
@@ -164,12 +174,12 @@ export default function Challenges() {
 
                         <div className="mb-6 p-4 rounded-xl bg-[#111827] border border-white/10">
                             <div className="flex justify-between items-center mb-2 text-sm">
-                                        <span className="text-gray-300 font-medium">
-                                                {mobReached ? "🗡️ Mob reached — challenges unlocked!" : "🏃 Running to the mob..."}
-                                        </span>
+                                <span className="text-gray-300 font-medium">
+                                    {mobReached ? "🗡️ Mob reached — challenges unlocked!" : "🏃 Running to the mob..."}
+                                </span>
                                 <span className="text-gray-400">
-                                          {(progression / 1000).toFixed(2)} / {(totalDistance / 1000).toFixed(2)} km
-                                        </span>
+                                    {(progression / 1000).toFixed(2)} / {(totalDistance / 1000).toFixed(2)} km
+                                </span>
                             </div>
                             <div className="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
                                 <div
@@ -179,8 +189,7 @@ export default function Challenges() {
                             </div>
                             {!mobReached && (
                                 <p className="text-yellow-500/70 text-xs mt-2">
-                                    {((totalDistance - progression) / 1000).toFixed(2)} km remaining before challenges
-                                    unlock
+                                    {((totalDistance - progression) / 1000).toFixed(2)} km remaining before challenges unlock
                                 </p>
                             )}
                         </div>
@@ -206,10 +215,8 @@ export default function Challenges() {
                         <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
                             <h2 className="text-2xl font-semibold mb-4">Boss</h2>
 
-                            <div
-                                className="relative w-full h-64 rounded-xl border border-white/10 mb-5 bg-[#111827] overflow-hidden">
-                                <div className="absolute inset-0 animate-pulse bg-white/5"
-                                     id={`skeleton-${battle.monster_id}`}/>
+                            <div className="relative w-full h-64 rounded-xl border border-white/10 mb-5 bg-[#111827] overflow-hidden">
+                                <div className="absolute inset-0 animate-pulse bg-white/5" id={`skeleton-${battle.monster_id}`} />
                                 <img
                                     src={`${API_URL}/monsters/${battle.monster_id}/image`}
                                     alt={monster?.name || battle.monster_id}
@@ -278,8 +285,7 @@ export default function Challenges() {
                             )}
 
                             {battle.finished && (
-                                <div
-                                    className="w-full py-3 rounded-xl text-sm font-bold text-center bg-green-500/20 text-green-400">
+                                <div className="w-full py-3 rounded-xl text-sm font-bold text-center bg-green-500/20 text-green-400">
                                     ✓ Boss defeated
                                 </div>
                             )}
@@ -296,17 +302,20 @@ export default function Challenges() {
 }
 
 
-function ChallengeItem({challenge, canFinish: canFinish, onFinished}) {
+function ChallengeItem({challenge, canFinish, onFinished}) {
     const [finishing, setFinishing] = useState(false);
     const [finishError, setFinishError] = useState("");
     const finished = challenge.finished;
 
     async function handleFinish() {
+        const finishLink = challenge._links?.finish;
+        if (!finishLink) return;
+
         setFinishing(true);
         setFinishError("");
         try {
-            const updated = await apiFetchJson(`/challenges/${challenge.id}/finish`, {
-                method: "POST",
+            const updated = await apiFetchJson(finishLink.href, {
+                method: finishLink.method || "POST",
             });
             onFinished(updated);
         } catch (err) {
@@ -328,7 +337,7 @@ function ChallengeItem({challenge, canFinish: canFinish, onFinished}) {
                 <div>
                     <h3 className="text-lg font-semibold capitalize">{challenge.category}</h3>
                     <p className="text-gray-400 text-sm mt-1">{challenge.description}</p>
-                    <ChallengeTargets challenge={challenge}/>
+                    <ChallengeTargets challenge={challenge} />
 
                     {finished && challenge.used_activity_name && (
                         <p className="text-green-400/70 text-xs mt-2">
@@ -353,8 +362,8 @@ function ChallengeItem({challenge, canFinish: canFinish, onFinished}) {
                                 : "bg-gray-700/50 text-gray-500"
                     }`}
                 >
-          {finished ? "Finished" : canFinish ? "Ready" : "Waiting"}
-        </span>
+                    {finished ? "Finished" : canFinish ? "Ready" : "Waiting"}
+                </span>
             </div>
 
             {finishError && <p className="text-red-400 text-xs mb-3">{finishError}</p>}

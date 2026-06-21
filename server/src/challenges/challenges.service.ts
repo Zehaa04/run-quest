@@ -140,14 +140,14 @@ export class ChallengesService {
     const activities = await this.activityRepository
         .createQueryBuilder('activity')
         .where('activity.user_id = :userId', { userId })
-        .andWhere(
-            "activity.start_date_local > ((:createdAt)::timestamptz AT TIME ZONE 'Europe/Berlin')",
-            { createdAt: challenge.created_at }
-        )
         .orderBy('activity.start_date_local', 'ASC')
         .getMany();
 
-    return activities.find((a) => this.satisfiesChallenge(a, challenge)) ?? null;
+    return activities.find((a) => {
+      const activityDate = new Date(a.start_date_local);
+      const challengeDate = new Date(challenge.created_at);
+      return activityDate > challengeDate && this.satisfiesChallenge(a, challenge);
+    }) ?? null;
   }
 
   async finishChallenge(userId: number, challengeId: number): Promise<Challenge> {
