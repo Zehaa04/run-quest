@@ -1,942 +1,1813 @@
 openapi: 3.1.0
 
 info:
-  title: Fitness RPG API
+  title: Quest & Run API
   version: 1.0.0
-  description: API that connects Strava fitness data with a DnD-style game system
+  description: |
+    RESTful API für die Quest & Run Applikation – ein RPG-Game auf Basis von Strava-Aktivitäten.
+
+    ## Authentifizierung
+    Geschützte Endpunkte verwenden Bearer-Token (JWT) im `Authorization`-Header.
+    Tokens werden via Google OAuth 2.0 (PKCE-Flow) ausgestellt.
+
+    ## Fehlerformat
+    Alle Fehlerantworten folgen RFC 9457 (`application/problem+json`).
+
+    ## HAL-Format
+    Ressourcen enthalten `_links` für Navigation. Collections verwenden `_embedded`.
 
 servers:
-  - url: http://localhost:8080/api/v1
+  - url: http://localhost:3000
+    description: Lokale Entwicklungsumgebung
+
+tags:
+  - name: Root
+    description: Einstiegspunkt der API
+  - name: Auth
+    description: Authentifizierung via Google OAuth 2.0
+  - name: Users
+    description: Benutzerprofil
+  - name: Characters
+    description: Spielcharaktere
+  - name: Activities
+    description: Strava-Aktivitäten
+  - name: Battles
+    description: Kämpfe im RPG-Spielablauf
+  - name: Challenges
+    description: Einzelne Herausforderungen innerhalb eines Battles
+  - name: Roadmaps
+    description: Fortschritts-Roadmap eines Charakters
+  - name: Monsters
+    description: Monster aus der D&D-API (öffentlich, gecacht)
+  - name: Races
+    description: Rassen aus der D&D-API (öffentlich, gecacht)
+  - name: Classes
+    description: Klassen aus der D&D-API (öffentlich, gecacht)
+  - name: Strava
+    description: Strava-Integration (OAuth, Sync, Status)
 
 paths:
 
-  /auth/login:
+  # ─────────────────────────────────────────────
+  # ROOT
+  # ─────────────────────────────────────────────
+
+  /:
+    get:
+      tags: [Root]
+      summary: API-Einstiegspunkt
+      description: Gibt verfügbare Einstiegspunkte als HAL-Ressource zurück.
+      operationId: getRoot
+      responses:
+        "200":
+          description: Einstiegspunkt mit Links zu allen Hauptressourcen
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/RootResource"
+
+  # ─────────────────────────────────────────────
+  # AUTH
+  # ─────────────────────────────────────────────
+
+  /auth/google/token:
     post:
-      summary: Login user
+      tags: [Auth]
+      summary: Login via Google OAuth 2.0 (PKCE)
+      description: Tauscht einen Google Authorization Code gegen Access- und Refresh-Token.
+      operationId: googleToken
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: "#/components/schemas/GoogleTokenRequest"
       responses:
         "200":
-          description: Login successful. User is authenticated and token is returned.
+          description: Login erfolgreich
           content:
-            application/json:
+            application/hal+json:
               schema:
-                type: object
-                properties:
-                  token:
-                    type: string
+                $ref: "#/components/schemas/LoginResource"
         "400":
-          description: Invalid request. Missing or malformed username/password.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
 
-  /users:
+  /auth/refresh:
     post:
-      summary: Register a new user
+      tags: [Auth]
+      summary: Access-Token erneuern
+      description: Erneuert Access- und Refresh-Token anhand eines gültigen Refresh-Tokens.
+      operationId: refreshTokens
+      security:
+        - RefreshToken: []
       responses:
         "201":
-          description: User successfully created.
+          description: Token erfolgreich erneuert
           content:
-            application/json:
+            application/hal+json:
               schema:
-                $ref: '#/components/schemas/User'
-        "400":
-          description: Invalid request. Missing or malformed input data.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "409":
-          description: Conflict. Username already exists.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "422":
-          description: Unprocessable Content. Username/Password valid but not allowed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/LoginResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "500":
-            $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
 
-    get:
-      summary: Get all users
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      description: Invalidiert den Refresh-Token des aktuellen Benutzers.
+      operationId: logout
       security:
-      - providerOAuth: [openid, profile, email]
+        - BearerAuth: []
+      responses:
+        "204":
+          description: Logout erfolgreich, kein Inhalt
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # USERS
+  # ─────────────────────────────────────────────
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Eigenes Profil abrufen
+      operationId: getProfile
+      security:
+        - BearerAuth: []
       responses:
         "200":
-          description: List of users
-          content:
-            application/json:
+          description: Benutzerprofil
+          headers:
+            Cache-Control:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/UserPublic'
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/UserResource"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
 
-  /users/{userId}:
-    get:
-      summary: Get a specific user
+    delete:
+      tags: [Users]
+      summary: Eigenen Account löschen
+      description: Löscht den Account des authentifizierten Benutzers dauerhaft.
+      operationId: deleteOwnUser
       security:
-      - providerOAuth: [openid, profile, email]
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+        - BearerAuth: []
       responses:
-        "200":
-          description: User successfully retrieved.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        "400":
-          description: Invalid userId format.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+        "204":
+          description: Account erfolgreich gelöscht
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFoundError'
+          description: Benutzer nicht gefunden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
-          $ref: '#/components/responses/InternalServerError'
-      
-    patch:
-      summary: Update User Profile
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # CHARACTERS
+  # ─────────────────────────────────────────────
+
+  /characters:
+    get:
+      tags: [Characters]
+      summary: Alle Charaktere des Benutzers abrufen
+      operationId: findAllCharacters
       security:
-      - providerOAuth: [openid, profile, email]
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+        - BearerAuth: []
+      responses:
+        "200":
+          description: HAL-Collection aller Charaktere
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/CharacterCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [Characters]
+      summary: Neuen Charakter erstellen
+      description: Erstellt einen neuen Charakter und aktiviert ihn. Deaktiviert alle anderen Charaktere des Benutzers.
+      operationId: createCharacter
+      security:
+        - BearerAuth: []
       requestBody:
-        description: Fields to be updated
+        required: true
         content:
-            application/json:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCharacterRequest"
+      responses:
+        "201":
+          description: Charakter erfolgreich erstellt
+          headers:
+            Location:
+              description: URL des neu erstellten Charakters
               schema:
-                $ref: '#/components/schemas/UserPatchRequest'
+                type: string
+                example: /characters/42
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/CharacterResource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /characters/{id}:
+    get:
+      tags: [Characters]
+      summary: Einzelnen Charakter abrufen
+      operationId: findOneCharacter
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
       responses:
         "200":
-          description: User updated
-          content:
-            application/json:
+          description: Charakter-Ressource
+          headers:
+            Cache-Control:
               schema:
-                $ref: '#/components/schemas/User'
-        "400":
-          description: Invalid request. Missing or malformed password/athlete_level.
+                type: string
+                example: no-store
           content:
-            application/json:
+            application/hal+json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/CharacterResource"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFoundError'
-        "422":
-          $ref: '#/components/responses/ValidationError'
+          description: Charakter nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
-          $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags: [Characters]
+      summary: Charakter aktualisieren
+      description: |
+        Aktualisiert Name, Geschlecht, Rasse oder Klasse eines Charakters.
+        Wird `active: true` übergeben, wird dieser Charakter aktiviert und alle anderen deaktiviert.
+      operationId: updateCharacter
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCharacterRequest"
+      responses:
+        "200":
+          description: Charakter erfolgreich aktualisiert
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/CharacterResource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Charakter nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [Characters]
+      summary: Charakter löschen
+      operationId: deleteCharacter
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Charakter erfolgreich gelöscht
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Charakter nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # ACTIVITIES
+  # ─────────────────────────────────────────────
 
   /activities:
     get:
-      summary: Get activities from Strava
+      tags: [Activities]
+      summary: Aktivitäten des Benutzers abrufen (paginiert)
+      operationId: findAllActivities
       security:
-      - providerOAuth: [openid, profile, email]
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
-          description: List of activities
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Activity'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "500":
-          $ref: '#/components/responses/InternalServerError'
-        "502":
-          $ref: '#/components/responses/StravaApiError'
-        "504":
-          $ref: '#/components/responses/StravaApiTimeout'
-
-  /strava_connect:
-    post:
-      summary: Get url to strava to connect strava account
-      security:
-      - providerOAuth: [openid, profile, email]
-      responses:
-        "200":
-          description: Url to strava connect
-          content:
-            application/json:
+          description: Paginierte HAL-Collection von Aktivitäten
+          headers:
+            Cache-Control:
               schema:
                 type: string
-                format: uri
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "409":
-          $ref: '#/components/responses/StravaAlreadyConnected'
-        "422":
-          $ref: '#/components/responses/StravaUserDataIncomplete'
-        "500":
-          $ref: '#/components/responses/InternalServerError'
-        "502":
-          $ref: '#/components/responses/StravaApiError'
-        "504":
-          $ref: '#/components/responses/StravaApiTimeout'
-
-  /races:
-    get:
-      summary: Get all available races
-      responses:
-        "200":
-          description: List of races
+                example: no-store
           content:
-            application/json:
+            application/hal+json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Race'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
-        "500":
-          $ref: '#/components/responses/InternalServerError'
-
-  /classes:
-    get:
-      summary: Get all available classes
-      responses:
-        "200":
-          description: List of classes
+                $ref: "#/components/schemas/ActivityCollection"
+        "400":
+          description: Ungültige Query-Parameter (z.B. page oder limit nicht numerisch)
           content:
-            application/json:
+            application/problem+json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Class'
+                $ref: "#/components/schemas/ProblemDetails"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
 
-  /characters:
-    post:
-      summary: Create a character
+  /activities/{id}:
+    get:
+      tags: [Activities]
+      summary: Einzelne Aktivität abrufen
+      operationId: findOneActivity
       security:
-      - providerOAuth: [openid, profile, email]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CharacterCreate'
-      responses:
-        "201":
-          description: Character created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Character'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
-        "409":
-          description: Conflict. Character with given name already exists.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "422":
-          $ref: '#/components/responses/ValidationError'
-        "500":
-          $ref: '#/components/responses/InternalServerError'
-
-    get:
-      summary: Get all characters belonging to the authenticated user
-      security:
-      - providerOAuth: [openid, profile, email]
-      responses:
-        "200":
-          description: List of characters owned by the user.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Character'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "500":
-          $ref: '#/components/responses/InternalServerError'
-
-  /characters/{characterId}:
-    get:
-      summary: Get a specific character if owned by authenticated user
-      security:
-      - providerOAuth: [openid, profile, email]
+        - BearerAuth: []
       parameters:
-        - name: characterId
+        - name: id
           in: path
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
+          description: Strava-Aktivitäts-ID (bigint als String)
       responses:
         "200":
-          description: Character found
-          content:
-            application/json:
+          description: Aktivitäts-Ressource
+          headers:
+            Cache-Control:
               schema:
-                $ref: '#/components/schemas/Character'
-        "400":
-          description: Invalid characterId format
+                type: string
+                example: no-store
           content:
-            application/json:
+            application/hal+json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ActivityResource"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFoundError'
+          description: Aktivität nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
-          $ref: '#/components/responses/InternalServerError'
-  
+          $ref: "#/components/responses/InternalServerError"
+
+  /activities/seed:
+    post:
+      tags: [Activities]
+      summary: Testdaten seeden (nur Entwicklung)
+      description: |
+        Erstellt Testaktivitäten für den aktuellen Battle des Benutzers.
+        **Nur in Nicht-Produktionsumgebungen verfügbar** (`NODE_ENV !== 'production'`).
+      operationId: seedActivities
+      security:
+        - BearerAuth: []
+      responses:
+        "201":
+          description: Aktivitäten erfolgreich erstellt
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # BATTLES
+  # ─────────────────────────────────────────────
+
+  /battles/{id}:
+    get:
+      tags: [Battles]
+      summary: Battle abrufen
+      operationId: findOneBattle
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Battle-Ressource mit HAL-Links
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/BattleResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Battle nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /battles/{id}/challenges:
+    get:
+      tags: [Battles]
+      summary: Challenges eines Battles abrufen
+      operationId: findBattleChallenges
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: HAL-Collection der Challenges dieses Battles
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ChallengeCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Battle nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /battles/{id}/finish:
+    post:
+      tags: [Battles]
+      summary: Battle abschließen (Controller-Ressource)
+      description: |
+        **Controller-Ressource**: Kapselt die komplexe Operation des Battle-Abschlusses.
+        Prüft Abschlussbedingungen (mind. 2 Challenges abgeschlossen, Progression erreicht),
+        vergibt XP und erstellt den nächsten Battle.
+        POST ist bewusst gewählt, da die Operation nicht idempotent ist.
+
+        Voraussetzungen:
+        - Battle ist noch nicht abgeschlossen
+        - Mindestens 2 Challenges sind abgeschlossen
+        - Progression >= total_distance
+      operationId: finishBattle
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Battle erfolgreich abgeschlossen
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/BattleFinishResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Battle nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # CHALLENGES
+  # ─────────────────────────────────────────────
+
+  /challenges/{id}:
+    get:
+      tags: [Challenges]
+      summary: Challenge abrufen
+      operationId: findOneChallenge
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Challenge-Ressource
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ChallengeResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Challenge nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /challenges/{id}/status:
+    get:
+      tags: [Challenges]
+      summary: Status einer Challenge prüfen
+      description: Prüft ob der Benutzer eine passende Aktivität hat, um die Challenge abzuschließen.
+      operationId: getChallengeStatus
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Challenge-Status mit optionalem finish-Link
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ChallengeStatusResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Challenge nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /challenges/{id}/finish:
+    post:
+      tags: [Challenges]
+      summary: Challenge abschließen (Controller-Ressource)
+      description: |
+        **Controller-Ressource**: Schließt eine Challenge ab und verknüpft die verwendete Aktivität.
+        POST ist bewusst gewählt, da die Operation nicht idempotent ist.
+      operationId: finishChallenge
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Challenge erfolgreich abgeschlossen
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ChallengeResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Challenge nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # ROADMAPS
+  # ─────────────────────────────────────────────
+
+  /roadmaps/{id}:
+    get:
+      tags: [Roadmaps]
+      summary: Roadmap abrufen
+      description: Gibt die vollständige Roadmap eines Charakters zurück inkl. aller Battles und Challenges.
+      operationId: findOneRoadmap
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Roadmap-Ressource
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/RoadmapResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Roadmap nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # MONSTERS
+  # ─────────────────────────────────────────────
+
   /monsters:
     get:
-      summary: Get all monsters
+      tags: [Monsters]
+      summary: Monster-Liste abrufen (paginiert)
+      description: Gibt eine paginierte Liste von Monstern aus der D&D-API zurück. Öffentlich, 24h gecacht.
+      operationId: getMonsters
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
       responses:
         "200":
-          description: List of monsters successfully retrieved.
-          content:
-            application/json:
+          description: Paginierte HAL-Collection von Monstern
+          headers:
+            Cache-Control:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Monster'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
+                type: string
+                example: public, max-age=86400
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/MonsterCollection"
+        "400":
+          description: Ungültige Query-Parameter (z.B. page oder limit nicht numerisch)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
-          $ref: '#/components/responses/InternalServerError'
-        "502":
-          $ref: '#/components/responses/DnDApiError'
-        "504":
-          $ref: '#/components/responses/DnDApiTimeout'
-  
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
   /monsters/{monsterId}:
     get:
-      summary: Get a specific monster
+      tags: [Monsters]
+      summary: Einzelnes Monster abrufen
+      operationId: getMonsterById
       parameters:
         - name: monsterId
           in: path
           required: true
           schema:
             type: string
+          description: D&D-API Monster-Index (z.B. `aboleth`)
       responses:
         "200":
-          description: Monster found
-          content:
-            application/json:
+          description: Monster-Ressource
+          headers:
+            Cache-Control:
               schema:
-                $ref: '#/components/schemas/Monster'
-        "400":
-          description: Invalid monsterId format
+                type: string
+                example: public, max-age=86400
           content:
-            application/json:
+            application/hal+json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/MonsterResource"
         "404":
-          $ref: '#/components/responses/NotFoundError'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalServerError'
-        "502":
-          $ref: '#/components/responses/DnDApiError'
-        "504":
-          $ref: '#/components/responses/DnDApiTimeout'
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
-  /storyline:
+  # ─────────────────────────────────────────────
+  # RACES
+  # ─────────────────────────────────────────────
+
+  /races:
     get:
-      summary: Get roadmap of Monster battles (completed + current)
-      security:
-      - providerOAuth: [openid, profile, email]
+      tags: [Races]
+      summary: Rassen-Liste abrufen
+      description: Gibt alle verfügbaren D&D-Rassen zurück. Öffentlich, 24h gecacht.
+      operationId: getRaces
       responses:
         "200":
-          description: List of roadmap entries
-          content:
-            application/json:
+          description: HAL-Collection aller Rassen
+          headers:
+            Cache-Control:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Battle'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
+                type: string
+                example: public, max-age=86400
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/RaceCollection"
         "500":
-          $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
-  /storyline/{battleId}:
+  # ─────────────────────────────────────────────
+  # CLASSES
+  # ─────────────────────────────────────────────
+
+  /classes:
     get:
-      summary: Get 3 challenges to fight Monster
+      tags: [Classes]
+      summary: Klassen-Liste abrufen
+      description: Gibt alle verfügbaren D&D-Klassen zurück. Öffentlich, 24h gecacht.
+      operationId: getClasses
+      responses:
+        "200":
+          description: HAL-Collection aller Klassen
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=86400
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ClassCollection"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  # ─────────────────────────────────────────────
+  # STRAVA
+  # ─────────────────────────────────────────────
+
+  /integrations/strava/authorization:
+    get:
+      tags: [Strava]
+      summary: Strava-Autorisierungs-URL abrufen
+      description: Gibt die URL zurück, zu der der Benutzer weitergeleitet werden muss, um Strava zu verbinden.
+      operationId: getStravaAuthorization
       security:
-      - providerOAuth: [openid, profile, email]
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Autorisierungs-URL
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/StravaAuthorizationResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /integrations/strava/callback:
+    get:
+      tags: [Strava]
+      summary: Strava OAuth-Callback
+      description: |
+        Wird von Strava nach erfolgreicher Autorisierung aufgerufen.
+        Tauscht den Authorization Code gegen Tokens und leitet zum Frontend weiter.
+        Dieser Endpunkt ist nicht für direkten Client-Aufruf vorgesehen.
+      operationId: stravaCallback
       parameters:
-        - name: battleId
-          in: path
+        - name: code
+          in: query
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+          description: User-ID als State-Parameter
       responses:
-        "200":
-          description: List of challenges to fight Monster
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Challenge'
-        "400":
-          description: Invalid battleId format
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
-        "404":
-          $ref: '#/components/responses/NotFoundError'
-        "500":
-          $ref: '#/components/responses/InternalServerError'
-  
-  /storyline/{battleId}/{challengeId}:
+        "302":
+          description: Weiterleitung zum Frontend (`/profile?strava=connected` oder `/profile?strava=error`)
+
+  /integrations/strava/synchronizations:
     post:
-      summary: Complete monster challenge
+      tags: [Strava]
+      summary: Strava-Aktivitäten synchronisieren (Controller-Ressource)
+      description: |
+        **Controller-Ressource**: Startet einen asynchronen Sync-Job für Strava-Aktivitäten.
+        Der Sync läuft im Hintergrund. Status kann über `/activities` verfolgt werden.
+        Gibt 202 Accepted zurück, da die Operation asynchron verarbeitet wird.
+      operationId: triggerStravaSync
       security:
-      - providerOAuth: [openid, profile, email]
-      parameters:
-        - name: battleId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-        - name: challengeId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+        - BearerAuth: []
       responses:
-        "200":
-          description: Challenge completed
+        "202":
+          description: Sync-Job erfolgreich gestartet
           content:
-            application/json:
+            application/hal+json:
               schema:
-                $ref: '#/components/schemas/Challenge'
-        "400":
-          description: Invalid battleId or challengeId format
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/StravaSyncResource"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
-        "403":
-          $ref: '#/components/responses/ForbiddenError'
-        "404":
-          $ref: '#/components/responses/NotFoundError'
-        "409":
-          description: Monster challenge cannot be completed yet.
+          $ref: "#/components/responses/Unauthorized"
+        "424":
+          description: Keine Strava-Verbindung vorhanden
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
-          $ref: '#/components/responses/InternalServerError'
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
-  /weekly_challenges:
+  /integrations/strava/status:
     get:
-      summary: Get weekly challenges
+      tags: [Strava]
+      summary: Strava-Verbindungsstatus abrufen
+      operationId: getStravaStatus
       security:
-      - providerOAuth: [openid, profile, email]
+        - BearerAuth: []
       responses:
         "200":
-          description: List of challenges
+          description: Verbindungsstatus mit kontextabhängigen Links
           content:
-            application/json:
+            application/hal+json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Challenge'
+                $ref: "#/components/schemas/StravaStatusResource"
         "401":
-          $ref: '#/components/responses/UnauthorizedError'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalServerError'
-          
+          $ref: "#/components/responses/InternalServerError"
+
+  /integrations/strava:
+    delete:
+      tags: [Strava]
+      summary: Strava-Verbindung trennen
+      operationId: disconnectStrava
+      security:
+        - BearerAuth: []
+      responses:
+        "204":
+          description: Verbindung erfolgreich getrennt
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ─────────────────────────────────────────────────────
+# COMPONENTS
+# ─────────────────────────────────────────────────────
 
 components:
-  schemas:
-    LoginRequest:
-      type: object
-      required: [username, password]
-      properties:
-        username:
-          type: string
-        password:
-          type: string
 
-    UserCreate:
+  # ── Security Schemes ──────────────────────────────
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Access-Token aus `/auth/google/token` oder `/auth/refresh`
+    RefreshToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Refresh-Token für `/auth/refresh`
+
+  # ── Parameters ────────────────────────────────────
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Numerische ID der Ressource
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: Seitennummer (1-basiert)
+
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: Anzahl der Einträge pro Seite
+
+  # ── Responses ─────────────────────────────────────
+
+  responses:
+    BadRequest:
+      description: Ungültige Anfrage (z.B. Validierungsfehler)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: BAD REQUEST
+            status: 400
+            detail: "name must not be empty"
+            instance: "/characters"
+
+    Unauthorized:
+      description: Nicht authentifiziert
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: UNAUTHORIZED
+            status: 401
+            detail: "Unauthorized"
+            instance: "/characters"
+
+    Forbidden:
+      description: Keine Zugriffsberechtigung
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: FORBIDDEN
+            status: 403
+            detail: "Not available in production"
+            instance: "/activities/seed"
+
+    NotFound:
+      description: Ressource nicht gefunden
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: NOT FOUND
+            status: 404
+            detail: "Character not found"
+            instance: "/characters/99"
+
+    Conflict:
+      description: Konflikt mit aktuellem Ressourcenzustand
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: CONFLICT
+            status: 409
+            detail: "Battle already finished"
+            instance: "/battles/5/finish"
+
+    InternalServerError:
+      description: Interner Serverfehler
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: INTERNAL SERVER ERROR
+            status: 500
+            detail: "An unexpected error occurred"
+            instance: "/characters"
+
+    ServiceUnavailable:
+      description: Externer Dienst nicht erreichbar (z.B. Strava API)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: SERVICE UNAVAILABLE
+            status: 503
+            detail: "Strava API is currently unavailable"
+            instance: "/integrations/strava/synchronizations"
+
+  # ── Schemas ───────────────────────────────────────
+
+  schemas:
+
+    # ── Error (RFC 9457) ──────────────────────────
+
+    ProblemDetails:
       type: object
-      required: [username, password]
+      required:
+        - title
+        - status
       properties:
-        username:
+        type:
           type: string
-        password:
+          format: uri
+          description: URI zur Dokumentation des Fehlertyps
+        title:
           type: string
-    
-    UserPatchRequest:
-      type: object
-      properties:
-        password:
-          type: string
-          format: password
-        athlete_level:
+          description: Kurze, stabile Fehlerbeschreibung
+          example: NOT FOUND
+        status:
           type: integer
-          format: int64
+          description: HTTP-Statuscode
+          example: 404
+        detail:
+          type: string
+          description: Ausführliche, anfragespezifische Fehlerbeschreibung
+          example: Character not found
+        instance:
+          type: string
+          format: uri
+          description: URI der betroffenen Ressource oder Operation
+          example: /characters/99
+
+    # ── HAL Primitives ────────────────────────────
+
+    HalLink:
+      type: object
+      required:
+        - href
+      properties:
+        href:
+          type: string
+          description: Ziel-URL
+        method:
+          type: string
+          enum: [GET, POST, PUT, PATCH, DELETE]
+          description: HTTP-Methode (wenn nicht GET)
+
+    # ── Auth ──────────────────────────────────────
+
+    GoogleTokenRequest:
+      type: object
+      required:
+        - code
+        - code_verifier
+        - redirect_uri
+      properties:
+        code:
+          type: string
+          description: Authorization Code von Google
+        code_verifier:
+          type: string
+          description: PKCE Code Verifier
+        redirect_uri:
+          type: string
+          description: Redirect URI (muss mit registrierter URI übereinstimmen)
+
+    LoginResource:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: JWT Access-Token (kurzlebig)
+        refresh_token:
+          type: string
+          description: JWT Refresh-Token (langlebig)
+        user:
+          $ref: "#/components/schemas/User"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            profile:
+              $ref: "#/components/schemas/HalLink"
+            refresh:
+              $ref: "#/components/schemas/HalLink"
+            logout:
+              $ref: "#/components/schemas/HalLink"
+            characters:
+              $ref: "#/components/schemas/HalLink"
+            activities:
+              $ref: "#/components/schemas/HalLink"
+            strava:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Users ─────────────────────────────────────
 
     User:
       type: object
       properties:
         id:
           type: integer
-          format: int64
-          readOnly: true
-        username:
+        email:
           type: string
-          readOnly: true
-        sex:
+          format: email
+        first_name:
           type: string
+          nullable: true
+        last_name:
+          type: string
+          nullable: true
+        picture:
+          type: string
+          nullable: true
         athlete_level:
           type: integer
-          format: int64
-      examples:
-        - id: 1337
-          username: "myUserName"
-          athlete_level: 3
-    
-    UserPublic:
-      type: object
-      properties:
-        username:
-          type: string
-          readOnly: true
-        athlete_level:
+          nullable: true
+        strava_id:
           type: integer
-          format: int64
-      examples:
-        - username: "myUserName"
-          athlete_level: 3
-        - username: "noobUser"
-          athlete_level: 1
-          
-    Activity:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        moving_time:
-          type: integer
-          format: int64
-        athlete_count:
-          type: integer
-          format: int64
-        start_date_local:
+          nullable: true
+        created_at:
           type: string
           format: date-time
-        total_elevation_gain:
-          type: integer
-          format: int64
-        average_speed:
-          type: number
-          format: float
-        max_speed:
-          type: number
-          format: float
-        calories:
-          type: integer
-          format: int64
-      examples:
-        - id: 18270400061
-          moving_time: 3025
-          athlete_count: 1
-          start_date_local: "2026-04-26T19:31:28Z"
-          total_elevation_gain: 43
-          average_speed: 2.644
-          max_speed: 3.86
-          calories: 549
-        - id: 18308255399
-          moving_time: 4422
-          athlete_count: 2
-          start_date_local: "2026-04-29T17:21:05Z"
-          total_elevation_gain: 189
-          average_speed: 2.492
-          max_speed: 5.02
-          calories: 908
+        updated_at:
+          type: string
+          format: date-time
 
-    CharacterCreate:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-        race:
-          type: string
-        class:
-          type: string
-        newcomer:
-          type: boolean
+    UserResource:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                characters:
+                  $ref: "#/components/schemas/HalLink"
+                activities:
+                  $ref: "#/components/schemas/HalLink"
+                stravaStatus:
+                  $ref: "#/components/schemas/HalLink"
+
+    # ── Characters ────────────────────────────────
 
     Character:
       type: object
       properties:
         id:
           type: integer
-          format: int64
         name:
           type: string
+        sex:
+          type: string
+          enum: [male, female]
         race:
-          $ref: '#/components/schemas/Race'
+          type: string
+          description: D&D-Rassen-Index
         class:
-          $ref: '#/components/schemas/Class'
-        roadmap_level:
-          type: integer
-          format: int64
+          type: string
+          description: D&D-Klassen-Index
         image:
           type: string
+          description: Dateiname des Charakterbildes
+          example: male_elf_wizard.png
         active:
           type: boolean
-      examples:
-        - id: 1337
-          name: "MyFirstChar"
-          race:
-            id: "dwarf"
-            name: "Dwarf"
-          class:
-            id: "barbarian"
-            name: "Barbarian"
-          roadmap_level: 24
-          image: "/path/to/img"
-          active: true
+        roadmap_level:
+          type: integer
+          nullable: true
+          description: Level des aktuellen Battles in der Roadmap
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
-    Race:
+    CharacterResource:
+      allOf:
+        - $ref: "#/components/schemas/Character"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                collection:
+                  $ref: "#/components/schemas/HalLink"
+                roadmap:
+                  $ref: "#/components/schemas/HalLink"
+                battles:
+                  $ref: "#/components/schemas/HalLink"
+                activate:
+                  description: Nur vorhanden wenn Charakter inaktiv
+                  $ref: "#/components/schemas/HalLink"
+                update:
+                  $ref: "#/components/schemas/HalLink"
+                delete:
+                  $ref: "#/components/schemas/HalLink"
+
+    CharacterCollection:
+      type: object
+      properties:
+        total:
+          type: integer
+        _embedded:
+          type: object
+          properties:
+            characters:
+              type: array
+              items:
+                $ref: "#/components/schemas/CharacterResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            create:
+              $ref: "#/components/schemas/HalLink"
+
+    CreateCharacterRequest:
+      type: object
+      required:
+        - name
+        - sex
+        - race
+        - class
+      properties:
+        name:
+          type: string
+          minLength: 1
+        sex:
+          type: string
+          enum: [male, female]
+        race:
+          type: string
+          description: Gültiger D&D-Rassen-Index
+        class:
+          type: string
+          description: Gültiger D&D-Klassen-Index
+
+    UpdateCharacterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        sex:
+          type: string
+          enum: [male, female]
+        race:
+          type: string
+          description: Gültiger D&D-Rassen-Index
+        class:
+          type: string
+          description: Gültiger D&D-Klassen-Index
+        active:
+          type: boolean
+          description: Nur `true` ist sinnvoll – aktiviert diesen Charakter und deaktiviert alle anderen
+
+    # ── Activities ────────────────────────────────
+
+    Activity:
       type: object
       properties:
         id:
           type: string
+          description: Strava-Aktivitäts-ID (bigint als String)
         name:
           type: string
-      examples:
-        - id: "dwarf"
-          name: "Dwarf"
-        - id: "elf"
-          name: "Elf"
-        - id: "human"
-          name: "Human"
+        distance:
+          type: number
+          description: Distanz in Metern
+        moving_time:
+          type: integer
+          description: Bewegungszeit in Sekunden
+        total_elevation_gain:
+          type: number
+          description: Höhenmeter in Metern
+        athlete_count:
+          type: integer
+        start_date_local:
+          type: string
+          format: date-time
+        average_speed:
+          type: number
+        max_speed:
+          type: number
+        average_cadence:
+          type: number
+          nullable: true
+        average_heartrate:
+          type: number
+          nullable: true
+        max_heartrate:
+          type: number
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
-    Class:
+    ActivityResource:
+      allOf:
+        - $ref: "#/components/schemas/Activity"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                collection:
+                  $ref: "#/components/schemas/HalLink"
+
+    ActivityCollection:
+      type: object
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        _embedded:
+          type: object
+          properties:
+            activities:
+              type: array
+              items:
+                $ref: "#/components/schemas/ActivityResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            next:
+              $ref: "#/components/schemas/HalLink"
+            prev:
+              $ref: "#/components/schemas/HalLink"
+            stravaSync:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Battles ───────────────────────────────────
+
+    Battle:
       type: object
       properties:
         id:
+          type: integer
+        level:
+          type: integer
+        monster_id:
           type: string
-        name:
+          description: D&D-API Monster-Index
+        description:
           type: string
-      examples:
-        - id: "barbarian"
-          name: "Barbarian"
-        - id: "druid"
-          name: "Druid"
-        - id: "monk"
-          name: "Monk"
+        total_distance:
+          type: number
+          description: Zieldistanz in Metern
+        progression:
+          type: number
+          description: Aktuelle Distanz in Metern
+        finished:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
-    Monster:
+    BattleResource:
+      allOf:
+        - $ref: "#/components/schemas/Battle"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                challenges:
+                  $ref: "#/components/schemas/HalLink"
+                finish:
+                  description: Nur vorhanden wenn Battle abschließbar
+                  $ref: "#/components/schemas/HalLink"
+                roadmap:
+                  $ref: "#/components/schemas/HalLink"
+                monster:
+                  $ref: "#/components/schemas/HalLink"
+
+    BattleFinishResource:
       type: object
       properties:
-        id:
-          type: string
-        name:
-          type: string
-        image:
-          type: string
-      examples:
-        - id: "aboleth"
-          name: "Aboleth"
-          image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
-        - id: "ankheg"
-          name: "Ankheg"
-          image: "https://www.dnd5eapi.co/api/images/monsters/ankheg.png"
-        - id: "ape"
-          name: "Ape"
-          image: "https://www.dnd5eapi.co/api/images/monsters/ape.png"
+        battle:
+          $ref: "#/components/schemas/BattleResource"
+        nextBattle:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/BattleResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            battle:
+              $ref: "#/components/schemas/HalLink"
+            roadmap:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Challenges ────────────────────────────────
 
     Challenge:
       type: object
       properties:
         id:
           type: integer
-          format: int64
         description:
           type: string
         category:
           type: string
-        progression:
-          type: number
-          format: float
         finished:
           type: boolean
-      examples:
-        - id: 420
-          description: "Run 5km during the battle"
-          category: "Distance"
-          progression: 1.0
-          finished: true
-        - id: 421
-          description: "Sprint during the battle (reach a pace of at least 5:00 once)"
-          category: "Pace"
-          progression: 0.0
-          finished: false
-        - id: 422
-          description: "Burn 300 kcal during the battle"
-          category: "Calories"
-          progression: 0.7
-          finished: false
-    
-    Battle:
+        used_activity_id:
+          type: string
+          nullable: true
+        used_activity_name:
+          type: string
+          nullable: true
+        used_activity_date:
+          type: string
+          format: date-time
+          nullable: true
+        used_activity_value:
+          type: number
+          nullable: true
+        distance:
+          type: number
+          nullable: true
+        moving_time:
+          type: integer
+          nullable: true
+        total_elevation_gain:
+          type: number
+          nullable: true
+        average_speed:
+          type: number
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ChallengeResource:
+      allOf:
+        - $ref: "#/components/schemas/Challenge"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                status:
+                  $ref: "#/components/schemas/HalLink"
+                finish:
+                  description: Nur vorhanden wenn Challenge noch nicht abgeschlossen
+                  $ref: "#/components/schemas/HalLink"
+                battle:
+                  $ref: "#/components/schemas/HalLink"
+                nextChallenge:
+                  $ref: "#/components/schemas/HalLink"
+                activity:
+                  $ref: "#/components/schemas/HalLink"
+
+    ChallengeCollection:
+      type: object
+      properties:
+        total:
+          type: integer
+        _embedded:
+          type: object
+          properties:
+            challenges:
+              type: array
+              items:
+                $ref: "#/components/schemas/ChallengeResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            battle:
+              $ref: "#/components/schemas/HalLink"
+
+    ChallengeStatusResource:
+      type: object
+      properties:
+        canFinish:
+          type: boolean
+          description: Ob der Benutzer die Challenge aktuell abschließen kann
+        activity:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ActivityResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            challenge:
+              $ref: "#/components/schemas/HalLink"
+            finish:
+              description: Nur vorhanden wenn canFinish = true
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Roadmaps ──────────────────────────────────
+
+    RoadmapResource:
       type: object
       properties:
         id:
           type: integer
-          format: int64
-        description:
-          type: string
-        monster:
-          $ref: '#/components/schemas/Monster'
-        monster_challenges:
+        current_battle:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/BattleResource"
+        battles:
           type: array
           items:
-            $ref: '#/components/schemas/Challenge'
-        total_distance:
-          type: number
-          format: float
-        progression:
-          type: number
-          format: float
-        finished:
-          type: boolean
-      examples:
-        - id: 1337
-          description: "Watch out, the next monster battle will be hard!"
-          monster:
-            id: "aboleth"
-            name: "Aboleth"
-            image: "https://www.dnd5eapi.co/api/images/monsters/aboleth.png"
-          monster_challenges:
-            - id: 101
-              description: "Run 5km during the battle"
-              category: "Distance"
-              progression: 1.0
-              finished: true
-            - id: 102
-              description: "Sprint during the battle (reach a pace of at least 5:00 once)"
-              category: "Pace"
-              progression: 0.0
-              finished: false
-            - id: 103
-              description: "Burn 300 kcal during the battle"
-              category: "Calories"
-              progression: 0.0
-              finished: false
-          total_distance: 25.0
-          progression: 0.6
-          finished: false
+            $ref: "#/components/schemas/BattleResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            character:
+              $ref: "#/components/schemas/HalLink"
+            currentBattle:
+              $ref: "#/components/schemas/HalLink"
 
-    ErrorResponse:
+    # ── Monsters ──────────────────────────────────
+
+    MonsterListItem:
       type: object
       properties:
-        statusCode:
+        index:
+          type: string
+          description: D&D-API Monster-Index
+        name:
+          type: string
+        url:
+          type: string
+          description: D&D-API URL
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            collection:
+              $ref: "#/components/schemas/HalLink"
+            dndApi:
+              $ref: "#/components/schemas/HalLink"
+
+    MonsterResource:
+      type: object
+      description: Vollständiges Monster-Objekt aus der D&D-API
+      properties:
+        index:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            collection:
+              $ref: "#/components/schemas/HalLink"
+            dndApi:
+              $ref: "#/components/schemas/HalLink"
+
+    MonsterCollection:
+      type: object
+      properties:
+        total:
           type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        _embedded:
+          type: object
+          properties:
+            monsters:
+              type: array
+              items:
+                $ref: "#/components/schemas/MonsterListItem"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            next:
+              $ref: "#/components/schemas/HalLink"
+            prev:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Races ─────────────────────────────────────
+
+    DndListItem:
+      type: object
+      properties:
+        index:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            collection:
+              $ref: "#/components/schemas/HalLink"
+            dndApi:
+              $ref: "#/components/schemas/HalLink"
+
+    RaceCollection:
+      type: object
+      properties:
+        total:
+          type: integer
+        _embedded:
+          type: object
+          properties:
+            races:
+              type: array
+              items:
+                $ref: "#/components/schemas/DndListItem"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Classes ───────────────────────────────────
+
+    ClassCollection:
+      type: object
+      properties:
+        total:
+          type: integer
+        _embedded:
+          type: object
+          properties:
+            classes:
+              type: array
+              items:
+                $ref: "#/components/schemas/DndListItem"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Strava ────────────────────────────────────
+
+    StravaAuthorizationResource:
+      type: object
+      properties:
+        authorizationUrl:
+          type: string
+          description: Strava OAuth-URL, zu der der Benutzer weitergeleitet werden soll
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            authorizationUrl:
+              $ref: "#/components/schemas/HalLink"
+            callback:
+              $ref: "#/components/schemas/HalLink"
+
+    StravaStatusResource:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        connectUrl:
+          type: string
+          nullable: true
+          description: Nur vorhanden wenn nicht verbunden
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            authorize:
+              description: Nur vorhanden wenn nicht verbunden
+              $ref: "#/components/schemas/HalLink"
+            disconnect:
+              description: Nur vorhanden wenn verbunden
+              $ref: "#/components/schemas/HalLink"
+
+    StravaSyncResource:
+      type: object
+      properties:
         message:
           type: string
-        error:
+          example: Sync started. Check activities list later.
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            activities:
+              $ref: "#/components/schemas/HalLink"
+            character:
+              $ref: "#/components/schemas/HalLink"
+
+    # ── Root ──────────────────────────────────────
+
+    RootResource:
+      type: object
+      properties:
+        message:
           type: string
-  
-  responses:
-    InternalServerError:
-      description: An internal server occured and could not be handled.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 500
-            message: "An internal server occured and could not be handled"
-            error: "Internal Server Error"
-
-    UnauthorizedError:
-      description: Unauthorized - Access token is missing or invalid.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 401
-            message: "Unauthorized"
-            error: "Unauthorized"
-
-    ForbiddenError:
-      description: Forbidden - You do not have the necessary permissions.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 403
-            message: "Forbidden resource - Access denied"
-            error: "Forbidden"
-
-    NotFoundError:
-      description: The requested resource was not found.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 404
-            message: "The requested resource was not found"
-            error: "Not Found"
-
-    ValidationError:
-      description: Validation errors in the submitted data.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 422
-            message: "Validation errors in the submitted data."
-            error: "Unprocessable Content"
-
-    DnDApiError:
-      description: Bad Gateway - Error retrieving data from external DnD API.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 502
-            message: "Error retrieving data from external DnD API"
-            error: "Bad Gateway"
-
-    DnDApiTimeout:
-      description: Gateway Timeout - The external DnD API timed out.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 504
-            message: "The external DnD API timed out."
-            error: "Gateway Timeout"
-    
-    StravaApiError:
-      description: Bad Gateway - Error retrieving data from external Strava API.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 502
-            message: "Error retrieving data from external Strava API"
-            error: "Bad Gateway"
-
-    StravaApiTimeout:
-      description: Gateway Timeout - The external Strava API timed out.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 504
-            message: "The external Strava API timed out"
-            error: "Gateway Timeout"
-    
-    StravaAlreadyConnected:
-      description: User account is already connected.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 409
-            message: "User is already connected with Strava."
-            error: "Conflict"
-
-    StravaUserDataIncomplete:
-      description: Userdata are fragmentary; could not connect.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-          example:
-            statusCode: 422
-            message: "User data are incomplete; could not connect to Strava."
-            error: "Unprocessable Content"
-  
-  securitySchemes:
-    providerOAuth:
-      type: oauth2
-      flows:
-        authorizationCode:
-          authorizationUrl: https://accounts.google.com/o/oauth2/v2/auth
-          tokenUrl: https://oauth2.googleapis.com/token
-          scopes:
-            openid: OpenID Connect
-            profile: Profildaten
-            email: E-Mail-Adresse
+          example: Welcome to Quest & Run API
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            googleLogin:
+              $ref: "#/components/schemas/HalLink"
+            monsters:
+              $ref: "#/components/schemas/HalLink"
+            races:
+              $ref: "#/components/schemas/HalLink"
+            classes:
+              $ref: "#/components/schemas/HalLink"
+            profile:
+              $ref: "#/components/schemas/HalLink"
+            characters:
+              $ref: "#/components/schemas/HalLink"
+            activities:
+              $ref: "#/components/schemas/HalLink"
