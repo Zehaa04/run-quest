@@ -68,7 +68,7 @@ export class StravaService {
           halson({
             statusCode: HttpStatus.FAILED_DEPENDENCY,
             message: 'No valid Strava connection found. Please reconnect.',
-          }).addLink('reconnect', '/integrations/strava/authorize'),
+          }).addLink('reconnect', '/integrations/strava/authorization'),
           HttpStatus.FAILED_DEPENDENCY,
       );
     }

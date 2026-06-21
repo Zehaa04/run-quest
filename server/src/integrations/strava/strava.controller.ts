@@ -29,7 +29,7 @@ export class StravaController {
       private readonly charactersService: CharactersService,
   ) { }
 
-  @Get('authorize')
+  @Get('authorization')
   @UseGuards(JwtAuthGuard)
   async login(@Req() req: Request) {
     const userId = (req.user as any)?.id;
@@ -43,7 +43,7 @@ export class StravaController {
         authorizationUrl: authUrl,
       },
       {
-        self: '/integrations/strava/authorize',
+        self: '/integrations/strava/authorization',
         authorizationUrl: authUrl,
         callback: '/integrations/strava/callback',
       },
@@ -74,7 +74,7 @@ export class StravaController {
     }
   }
 
-  @Post('sync-activities')
+  @Post('synchronizations')
   @UseGuards(JwtAuthGuard)
   @HttpCode(202)
   async triggerActivitySync(@Req() req: Request) {
@@ -102,7 +102,7 @@ export class StravaController {
     return toResource(
       { message: 'Sync started. Check activities list later.' },
       {
-        self: { href: '/integrations/strava/sync-activities', method: 'POST' },
+        self: { href: '/integrations/strava/synchronizations', method: 'POST' },
         activities: '/activities',
         character: activeCharacter ? '/characters/' + activeCharacter.id : '/characters',
       },

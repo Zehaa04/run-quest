@@ -55,7 +55,7 @@ export default function Activities() {
         setError("");
 
         try {
-            const res = await apiFetch("/integrations/strava/sync-activities", {
+            const res = await apiFetch("/integrations/strava/synchronizations", {
                 method: "POST",
             });
 

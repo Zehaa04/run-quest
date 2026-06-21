@@ -3,6 +3,7 @@ import { ActivitiesService } from './activities.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
 import { GetActivitiesQueryDto } from "./dto/get-activities-query.dto";
+import {DevOnlyGuard} from "../auth/guards/dev-only.guard";
 
 @Controller('activities')
 export class ActivitiesController {
@@ -35,7 +36,7 @@ export class ActivitiesController {
           self: `/activities?page=${result.page}&limit=${result.limit}`,
           next: result.page < totalPages ? `/activities?page=${result.page + 1}&limit=${result.limit}` : undefined,
           prev: result.page > 1 ? `/activities?page=${result.page - 1}&limit=${result.limit}` : undefined,
-          stravaSync: { href: '/integrations/strava/sync-activities', method: 'POST' },
+          stravaSync: { href: '/integrations/strava/synchronizations', method: 'POST' },
         },
     );
   }
@@ -49,7 +50,7 @@ export class ActivitiesController {
   }
 
   @Post('seed')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DevOnlyGuard)
   seed(@Req() req: any) {
     const userId = req.user.id;
 
