@@ -9,7 +9,7 @@ import {
   UseGuards,
   Req,
   HttpCode,
-  Res
+  Res, Header
 } from '@nestjs/common';
 import * as express from 'express';
 import { CharactersService } from './characters.service';
@@ -41,6 +41,7 @@ export class CharactersController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async findAll(@Req() req) {
     const userId = req.user.id;
     const characters = await this.charactersService.findAll(userId);
@@ -50,6 +51,7 @@ export class CharactersController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async findOne(@Param('id') id: number, @Req() req) {
     const userId = req.user.id;
     const character = await this.charactersService.findOne(userId, +id);

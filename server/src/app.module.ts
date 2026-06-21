@@ -43,7 +43,7 @@ import { UsersModule } from './users/users.module';
 
     CacheModule.register({
       isGlobal: true,
-      ttl: 43200000, // 12 h in ms
+      ttl: 86400 * 1000, // 1 tag in ms
     }),
 
     AuthModule,

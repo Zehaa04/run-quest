@@ -5,20 +5,31 @@ import { DndService } from '../integrations/dnd/dnd.service';
 export class MonstersService {
   constructor(private readonly dndApi: DndService) { }
 
-  async getMonsters() {
+  async getMonsters(page: number, limit: number) {
     const data = await this.dndApi.fetchMonsters();
-    return data;
+
+    const allMonsters = data.results || [];
+    const total = allMonsters.length;
+
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    const paginatedResults = allMonsters.slice(startIndex, endIndex);
+
+    return {
+      total,
+      page,
+      limit,
+      results: paginatedResults,
+    };
   }
 
   async getMonsterById(monsterId: string) {
-    const data = await this.dndApi.fetchMonsterById(monsterId);
-    return data;
+    return this.dndApi.fetchMonsterById(monsterId);
   }
 
   async getRandomMonster() {
     const monsters = await this.dndApi.fetchMonsters();
     const randomMonsterindex = Math.floor(Math.random() * monsters['count']);
-    
     return monsters['results'][randomMonsterindex];
   }
 }

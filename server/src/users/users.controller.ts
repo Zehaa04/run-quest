@@ -1,7 +1,7 @@
 import {
   Controller,
   Delete,
-  Get,
+  Get, Header,
   HttpCode,
   Param,
   ParseIntPipe,
@@ -18,6 +18,7 @@ export class UsersController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async getProfile(@Req() req) {
     const profile = await this.usersService.findProfile(req.user.id);
 

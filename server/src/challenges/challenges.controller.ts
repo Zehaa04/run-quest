@@ -1,4 +1,4 @@
-import {Controller, Get, Post, Param, UseGuards, Req, ParseIntPipe, Header} from '@nestjs/common';
+import { Controller, Get, Post, Param, UseGuards, Req, ParseIntPipe, Header } from '@nestjs/common';
 import { ChallengesService } from './challenges.service';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
@@ -9,6 +9,7 @@ export class ChallengesController {
 
     @Get(':id')
     @UseGuards(JwtAuthGuard)
+    @Header('Cache-Control', 'no-store')
     async findOne(@Param('id') id: string) {
         const challenge = await this.challengeService.findOne(+id);
 
@@ -17,7 +18,7 @@ export class ChallengesController {
 
     @Get(':id/status')
     @UseGuards(JwtAuthGuard)
-    @Header('Cache-Control', 'no-store, no-cache, must-revalidate')
+    @Header('Cache-Control', 'no-store')
     async getChallengeStatus(
         @Param('id', ParseIntPipe) id: number,
         @Req() req

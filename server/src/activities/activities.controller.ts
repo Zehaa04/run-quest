@@ -1,8 +1,8 @@
-import {Controller, Get, Param, Post, Query, Req, UseGuards} from '@nestjs/common';
+import { Controller, Get, Param, Post, Query, Req, UseGuards, Header } from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
-import {JwtAuthGuard} from '../auth/guards/jwt-auth-guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
-import {GetActivitiesQueryDto} from "./dto/get-activities-query.dto";
+import { GetActivitiesQueryDto } from "./dto/get-activities-query.dto";
 
 @Controller('activities')
 export class ActivitiesController {
@@ -10,16 +10,19 @@ export class ActivitiesController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async findAll(
       @Req() req: any,
       @Query() query: GetActivitiesQueryDto,
   ) {
     const userId = req.user.id;
 
+    const { page = 1, limit = 20 } = query;
+
     const result = await this.activitiesService.findAll(
         userId,
-        query.page,
-        query.limit,
+        page,
+        limit,
     );
 
     const totalPages = Math.max(1, Math.ceil(result.total / result.limit));
@@ -40,6 +43,7 @@ export class ActivitiesController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async findOne(@Req() req: any, @Param('id') id: string) {
     const userId = req.user.id;
     return await this.activitiesService.findOne(userId, id);

@@ -1,6 +1,6 @@
-import {Controller, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards} from '@nestjs/common';
-import {BattlesService} from './battles.service';
-import {JwtAuthGuard} from 'src/auth/guards/jwt-auth-guard';
+import { Controller, Get, HttpCode, Param, Post, Req, UseGuards, Header } from '@nestjs/common';
+import { BattlesService } from './battles.service';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
 
 @Controller('battles')
@@ -11,6 +11,7 @@ export class BattlesController {
 
     @Get(':id')
     @UseGuards(JwtAuthGuard)
+    @Header('Cache-Control', 'no-store')
     async findOne(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
         const battle = await this.battlesService.findOne(userId, +id);
@@ -20,6 +21,7 @@ export class BattlesController {
 
     @Get(':id/challenges')
     @UseGuards(JwtAuthGuard)
+    @Header('Cache-Control', 'no-store')
     async findChallenges(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
         const battle = await this.battlesService.findOne(userId, +id);
@@ -39,7 +41,7 @@ export class BattlesController {
 
     @Post(':id/finish')
     @UseGuards(JwtAuthGuard)
-    @HttpCode(HttpStatus.OK)
+    @HttpCode(200)
     async finishBattle(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
         const result = await this.battlesService.finishBattle(userId, +id);
