@@ -82,6 +82,10 @@ export class CharactersService {
   }
 
   async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
+    if (updateCharacterDto.active === true) {
+      return this.activate(userId, characterId);
+    }
+
     const character = await this.characterRepository.findOne({
       where: { id: characterId, user: { id: userId } }
     });

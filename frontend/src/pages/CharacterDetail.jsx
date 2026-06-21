@@ -119,8 +119,10 @@ export default function CharacterDetail() {
     setError("");
 
     try {
-      const updated = await apiFetchJson(`/characters/${id}/activate`, {
-        method: "POST",
+      const updated = await apiFetchJson(`/characters/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: true }),
       });
       setCharacter(updated);
     } catch (err) {

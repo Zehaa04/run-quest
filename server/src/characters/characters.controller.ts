@@ -8,7 +8,6 @@ import {
   Delete,
   UseGuards,
   Req,
-  HttpCode,
   Res, Header
 } from '@nestjs/common';
 import * as express from 'express';
@@ -75,16 +74,6 @@ export class CharactersController {
     return this.charactersService.remove(userId, +id);
   }
 
-  @Post(':id/activate')
-  @UseGuards(JwtAuthGuard)
-  @HttpCode(200)
-  async activate(@Param('id') id: string, @Req() req) {
-    const userId = req.user.id;
-    const character = await this.charactersService.activate(userId, +id);
-
-    return this.toCharacterResource(character);
-  }
-
   private toCharacterResource(character: any) {
     return toResource(character, this.characterLinks(character));
   }
@@ -99,7 +88,9 @@ export class CharactersController {
       collection: "/characters",
       roadmap: character.roadmap?.id ? "/roadmaps/" + character.roadmap.id : undefined,
       battles: character.active ? battles : undefined,
-      activate: !character.active ? { href: "/characters/" + character.id + "/activate", method: "POST" } : undefined,
+      activate: !character.active
+          ? { href: "/characters/" + character.id, method: "PATCH" }
+          : undefined,
       update: { href: "/characters/" + character.id, method: "PATCH" },
       delete: { href: "/characters/" + character.id, method: "DELETE" },
     };

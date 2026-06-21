@@ -1,4 +1,4 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import {IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString} from "class-validator";
 import { IsValidGameAsset } from "./is-valid-game-asset.decorator";
 
 const allowedSexValues = ['male', 'female'];
@@ -20,4 +20,8 @@ export class UpdateCharacterDto {
     @IsOptional()
     @IsValidGameAsset('class')
     class?: string;
+
+    @IsOptional()
+    @IsBoolean()
+    active?: boolean;
 }
