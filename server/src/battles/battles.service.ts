@@ -49,7 +49,7 @@ export class BattlesService {
 
         const athleteLevel = roadmap.character.user.athlete_level;
         const baseDistance = (Math.random() * 14 + 1) * 1000;
-        const distanceToMob = baseDistance * (1 + athleteLevel);
+        const distanceToMob = baseDistance * (1 + athleteLevel * 0.005);
 
         const nextLevel = roadmap.battles.length + 1;
 

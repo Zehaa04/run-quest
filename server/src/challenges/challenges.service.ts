@@ -120,7 +120,7 @@ export class ChallengesService {
     return challenge;
   }
 
-  async checkChallenge(userId: number, challengeId: number): Promise<Activity | null> {
+  async challengeStatus(userId: number, challengeId: number): Promise<Activity | null> {
     const challenge = await this.challengeRepository.findOne({
       where: {
         id: challengeId,
@@ -173,7 +173,7 @@ export class ChallengesService {
       throw new ConflictException('Mob not reached yet. Complete the travel challenge first.');
     }
 
-    const match = await this.checkChallenge(userId, challengeId);
+    const match = await this.challengeStatus(userId, challengeId);
 
     if (!match) {
       throw new NotFoundException('No eligible activity found for this challenge');

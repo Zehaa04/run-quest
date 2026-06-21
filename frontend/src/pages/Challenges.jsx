@@ -41,7 +41,7 @@ export default function Challenges() {
                 if (currentBattle?.challenges?.length) {
                     const results = await Promise.allSettled(
                         currentBattle.challenges.map((c) =>
-                            apiFetchJson(`/challenges/${c.id}/check`)
+                            apiFetchJson(`/challenges/${c.id}/status`)
                         )
                     );
                     const map = {};
@@ -82,7 +82,7 @@ export default function Challenges() {
         setFinishingBattle(true);
         try {
             const result = await apiFetchJson(`/battles/${battle.id}/finish`, {
-                method: "PATCH",
+                method: "POST",
             });
             setBattleResult(result);
             setBattle((prev) => ({...prev, finished: true}));

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, UseGuards, Req } from '@nestjs/common';
+import {Controller, Get, Post, Param, UseGuards, Req, ParseIntPipe, Header} from '@nestjs/common';
 import { ChallengesService } from './challenges.service';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
@@ -15,11 +15,15 @@ export class ChallengesController {
         return this.toChallengeResource(challenge);
     }
 
-    @Get(':id/check')
+    @Get(':id/status')
     @UseGuards(JwtAuthGuard)
-    async check(@Param('id') id: string, @Req() req) {
+    @Header('Cache-Control', 'no-store, no-cache, must-revalidate')
+    async getChallengeStatus(
+        @Param('id', ParseIntPipe) id: number,
+        @Req() req
+    ) {
         const userId = req.user.id;
-        const activity = await this.challengeService.checkChallenge(userId, +id);
+        const activity = await this.challengeService.challengeStatus(userId, id);
 
         return toResource(
             {
@@ -30,7 +34,7 @@ export class ChallengesController {
                 }) : null,
             },
             {
-                self: `/challenges/${id}/check`,
+                self: `/challenges/${id}/status`,
                 challenge: `/challenges/${id}`,
                 finish: activity ? { href: `/challenges/${id}/finish`, method: 'POST' } : undefined,
             },
@@ -53,7 +57,7 @@ export class ChallengesController {
 
         return toResource(challenge, {
             self: '/challenges/' + challenge.id,
-            check: '/challenges/' + challenge.id + '/check',
+            status: '/challenges/' + challenge.id + '/status',
             finish: !challenge.finished ? { href: '/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
             battle: challenge.battle?.id ? '/battles/' + challenge.battle.id : undefined,
             nextChallenge: nextChallenge ? '/challenges/' + nextChallenge.id : undefined,

@@ -50,7 +50,7 @@ export class RoadmapsController {
   private toChallengeResource(challenge: any) {
     return toResource(challenge, {
       self: `/challenges/${challenge.id}`,
-      check: `/challenges/${challenge.id}/check`,
+      status: `/challenges/${challenge.id}/status`,
       complete: !challenge.finished ? { href: '/challenges/' + challenge.id + '/complete', method: 'POST' } : undefined,
     });
   }
