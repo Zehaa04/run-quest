@@ -10,7 +10,7 @@ export class RacesController {
 
     @Get() // GET /races
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'no-cache')
+    @Header('Cache-Control', 'public, max-age=86400')
     async getRaces() {
         const races = await this.racesService.getRaces();
 
@@ -18,6 +18,7 @@ export class RacesController {
             {
                 ...races,
                 results: (races.results || []).map((item: any) => toResource(item, {
+                    self: `/races/${item.index}`,
                     collection: '/races',
                     dndApi: item.url,
                 })),

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, UseGuards, Req, ParseIntPipe, Header } from '@nestjs/common';
+import {Controller, Get, Post, Param, UseGuards, Req, ParseIntPipe, Header, HttpCode} from '@nestjs/common';
 import { ChallengesService } from './challenges.service';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
@@ -44,6 +44,7 @@ export class ChallengesController {
 
     @Post(':id/finish')
     @UseGuards(JwtAuthGuard)
+    @HttpCode(200)
     async finish(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
         const challenge = await this.challengeService.finishChallenge(userId, +id);

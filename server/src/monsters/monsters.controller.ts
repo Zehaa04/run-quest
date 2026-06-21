@@ -11,7 +11,7 @@ export class MonstersController {
 
     @Get() // GET /monsters?page=1&limit=20
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'no-cache')
+    @Header('Cache-Control', 'public, max-age=86400')
     async getMonsters(@Query() query: GetMonstersQueryDto) {
         const { page = 1, limit = 20 } = query;
         const pagedData = await this.monstersService.getMonsters(page, limit);
@@ -35,7 +35,7 @@ export class MonstersController {
 
     @Get(':monsterId') // GET /monsters/:monsterId
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'no-cache')
+    @Header('Cache-Control', 'public, max-age=86400')
     async getMonsterById(@Param('monsterId') monsterId: string) {
         const monster = await this.monstersService.getMonsterById(monsterId);
 

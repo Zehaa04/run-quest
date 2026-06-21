@@ -8,7 +8,7 @@ import {
   Delete,
   UseGuards,
   Req,
-  Res, Header
+  Res, Header, HttpCode
 } from '@nestjs/common';
 import * as express from 'express';
 import { CharactersService } from './characters.service';
@@ -69,9 +69,10 @@ export class CharactersController {
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
+  @HttpCode(204)
   async remove(@Param('id') id: number, @Req() req) {
     const userId = req.user.id;
-    return this.charactersService.remove(userId, +id);
+    await this.charactersService.remove(userId, +id);
   }
 
   private toCharacterResource(character: any) {

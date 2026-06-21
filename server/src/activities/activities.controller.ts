@@ -46,7 +46,12 @@ export class ActivitiesController {
   @Header('Cache-Control', 'no-store')
   async findOne(@Req() req: any, @Param('id') id: string) {
     const userId = req.user.id;
-    return await this.activitiesService.findOne(userId, id);
+    const activity = await this.activitiesService.findOne(userId, id);
+
+    return toResource(activity, {
+      self: `/activities/${id}`,
+      collection: '/activities',
+    });
   }
 
   @Post('seed')

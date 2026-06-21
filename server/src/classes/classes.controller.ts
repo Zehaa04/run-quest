@@ -10,7 +10,7 @@ export class ClassesController {
 
     @Get() // GET /classes
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'no-cache')
+    @Header('Cache-Control', 'public, max-age=86400')
     async getClasses() {
         const classes = await this.classesService.getClasses();
 
@@ -18,6 +18,7 @@ export class ClassesController {
             {
                 ...classes,
                 results: (classes.results || []).map((item: any) => toResource(item, {
+                    self: `/classes/${item.index}`,
                     collection: '/classes',
                     dndApi: item.url,
                 })),
