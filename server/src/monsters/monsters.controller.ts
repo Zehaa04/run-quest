@@ -23,7 +23,9 @@ export class MonstersController {
                 total: pagedData.total,
                 page: pagedData.page,
                 limit: pagedData.limit,
-                results: pagedData.results.map((monster: any) => this.toMonsterListItem(monster)),
+                _embedded: {
+                    monsters: pagedData.results.map((monster: any) => this.toMonsterListItem(monster)),
+                },
             },
             {
                 self: `/monsters?page=${pagedData.page}&limit=${pagedData.limit}`,

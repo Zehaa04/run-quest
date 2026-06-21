@@ -16,7 +16,7 @@ export default function Activities() {
     function fetchActivities() {
         return apiFetchJson("/activities?limit=1000")
             .then((response) => {
-                const data = Array.isArray(response) ? response : response.data || [];
+                const data = response._embedded?.activities ?? [];
 
                 const sortedActivities = [...data].sort(
                     (a, b) => new Date(b.start_date_local) - new Date(a.start_date_local)

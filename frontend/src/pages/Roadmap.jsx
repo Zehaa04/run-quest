@@ -14,7 +14,8 @@ export default function Roadmap() {
     useEffect(() => {
         async function load() {
             try {
-                const characters = await apiFetchJson("/characters");
+                const dataCharacters = await apiFetchJson("/characters");
+                const characters = dataCharacters._embedded?.characters ?? [];
                 const active = characters.find((c) => c.active) || characters[0] || null;
 
                 if (!active) {

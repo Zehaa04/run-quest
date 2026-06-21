@@ -9,7 +9,7 @@ export class RoadmapsController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  @Header('Cache-Control', 'no-cache')
+  @Header('Cache-Control', 'no-store')
   async findOne(@Param('id') id: string, @Req() req) {
     const userId = req.user.id;
     const roadmap = await this.roadmapService.findOne(userId, +id);
@@ -29,9 +29,9 @@ export class RoadmapsController {
   }
 
   private toBattleResource(battle: any) {
-    const completedChallenges = (battle.challenges || []).filter((challenge: any) => challenge.finished).length;
+    const finishedChallenges = (battle.challenges || []).filter((challenge: any) => challenge.finished).length;
     const canFinish = !battle.finished
-        && completedChallenges >= 2
+        && finishedChallenges >= 2
         && (battle.progression ?? 0) >= (battle.total_distance ?? 0);
 
     return toResource(
@@ -52,7 +52,7 @@ export class RoadmapsController {
     return toResource(challenge, {
       self: `/challenges/${challenge.id}`,
       status: `/challenges/${challenge.id}/status`,
-      complete: !challenge.finished ? { href: '/challenges/' + challenge.id + '/complete', method: 'POST' } : undefined,
+      finish: !challenge.finished ? { href: '/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
     });
   }
 }

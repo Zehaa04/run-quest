@@ -16,7 +16,8 @@ export default function Challenges() {
     useEffect(() => {
         async function load() {
             try {
-                const characters = await apiFetchJson("/characters");
+                const data = await apiFetchJson("/characters");
+                const characters = data._embedded?.characters ?? [];
                 const active = characters.find((c) => c.active) || characters[0] || null;
 
                 if (!active?.roadmap?.id) {

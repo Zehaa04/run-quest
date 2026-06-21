@@ -5,7 +5,6 @@ import {
   UseGuards,
   Req,
   UnauthorizedException,
-  InternalServerErrorException,
   NotFoundException,
   Post,
   Delete,
@@ -115,31 +114,19 @@ export class StravaController {
     await this.battlesService.recalculateProgression(userId);
   }
 
-  @Get('athlete')
-  @UseGuards(JwtAuthGuard)
-  async getAthlete(@Req() req: Request) {
-    const userId = (req.user as any)?.id;
-    if (!userId) throw new UnauthorizedException('User not authenticated');
-
-    try {
-      const athlete = await this.stravaService.getAthlete(userId);
-      return { success: true, athlete };
-    } catch (error) {
-      if (error instanceof HttpException) throw error;
-      throw new InternalServerErrorException(
-          error instanceof Error ? error.message : 'Failed to fetch athlete data'
-      );
-    }
-  }
-
   @Get('status')
   @UseGuards(JwtAuthGuard)
   async getStatus(@Req() req: Request) {
     const userId = (req.user as any)?.id;
-    if (!userId) {
-      throw new UnauthorizedException('User not authenticated');
-    }
-    return this.stravaService.checkConnection(userId);
+    if (!userId) throw new UnauthorizedException('User not authenticated');
+
+    const status = await this.stravaService.checkConnection(userId);
+
+    return toResource(status, {
+      self: '/integrations/strava/status',
+      authorize: !status.connected ? { href: '/integrations/strava/authorization', method: 'GET' } : undefined,
+      disconnect: status.connected ? { href: '/integrations/strava', method: 'DELETE' } : undefined,
+    });
   }
 
   @Delete()

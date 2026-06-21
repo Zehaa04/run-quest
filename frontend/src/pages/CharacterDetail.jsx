@@ -33,8 +33,8 @@ export default function CharacterDetail() {
       apiFetchJson("/classes"),
     ])
         .then(([raceData, classData]) => {
-          setRaces(raceData.results || []);
-          setClasses(classData.results || []);
+          setRaces(raceData._embedded?.races ?? []);
+          setClasses(classData._embedded?.classes ?? []);
         })
         .catch((err) => {
           console.error(err);

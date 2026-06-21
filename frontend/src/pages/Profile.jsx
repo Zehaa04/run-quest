@@ -30,7 +30,8 @@ export default function Profile() {
           apiFetchJson("/integrations/strava/status"),
         ]);
 
-        const active = characterData.find((character) => character.active) || characterData[0];
+        const characters = characterData._embedded?.characters ?? [];
+        const active = characters.find((character) => character.active) || characters[0];
         let battles = [];
 
         if (active?.roadmap?.id) {
@@ -39,7 +40,7 @@ export default function Profile() {
         }
 
         setUser(userData);
-        setCharacters(characterData);
+        setCharacters(characters);
         setStoryline(battles);
         setStravaConnected(Boolean(stravaStatus.connected));
         setStravaUrl(stravaStatus.connectUrl || "");
@@ -102,24 +103,13 @@ export default function Profile() {
   }
 
   async function handleDeleteAccount() {
-    if (!user?.id) {
-      return;
-    }
-
     const confirmed = window.confirm("Diesen Account wirklich dauerhaft löschen?");
-
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     try {
-      const response = await apiFetch("/users/" + user.id, {
-        method: "DELETE",
-      });
+      const response = await apiFetch("/users/me", { method: "DELETE" });
 
-      if (!response.ok) {
-        throw new Error("Account konnte nicht gelöscht werden");
-      }
+      if (!response.ok) throw new Error("Account konnte nicht gelöscht werden");
 
       localStorage.removeItem("access_token");
       localStorage.removeItem("refresh_token");

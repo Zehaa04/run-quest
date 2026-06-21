@@ -16,12 +16,14 @@ export class RacesController {
 
         return toResource(
             {
-                ...races,
-                results: (races.results || []).map((item: any) => toResource(item, {
-                    self: `/races/${item.index}`,
-                    collection: '/races',
-                    dndApi: item.url,
-                })),
+                total: races.count,
+                _embedded: {
+                    races: (races.results || []).map((item: any) => toResource(item, {
+                        self: `/races/${item.index}`,
+                        collection: '/races',
+                        dndApi: item.url,
+                    })),
+                },
             },
             {
                 self: '/races',

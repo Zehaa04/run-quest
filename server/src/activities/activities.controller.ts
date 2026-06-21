@@ -30,7 +30,12 @@ export class ActivitiesController {
 
     return toResource(
         {
-          ...result,
+          total: result.total,
+          page: result.page,
+          limit: result.limit,
+          _embedded: {
+            activities: result.data,
+          },
         },
         {
           self: `/activities?page=${result.page}&limit=${result.limit}`,

@@ -15,7 +15,7 @@ import { CharactersService } from './characters.service';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
-import { toCollection, toResource } from 'src/common/hypermedia';
+import { toResource } from 'src/common/hypermedia';
 
 @Controller('characters')
 export class CharactersController {
@@ -45,7 +45,18 @@ export class CharactersController {
     const userId = req.user.id;
     const characters = await this.charactersService.findAll(userId);
 
-    return toCollection(characters, (character: any) => this.characterLinks(character));
+    return toResource(
+        {
+          total: characters.length,
+          _embedded: {
+            characters: characters.map((character: any) => this.toCharacterResource(character)),
+          },
+        },
+        {
+          self: '/characters',
+          create: { href: '/characters', method: 'POST' },
+        },
+    );
   }
 
   @Get(':id')

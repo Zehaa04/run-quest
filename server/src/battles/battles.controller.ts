@@ -28,15 +28,18 @@ export class BattlesController {
         const challenges = battle.challenges || [];
         const linkedChallenges = challenges.map((challenge: any) => this.addChallengeLinks(challenge));
 
-        const response = {
-            data: linkedChallenges,
-            total: challenges.length,
-        };
-
-        return toResource(response, {
-            self: `/battles/${battle.id}/challenges`,
-            battle: `/battles/${battle.id}`,
-        });
+        return toResource(
+            {
+                total: challenges.length,
+                _embedded: {
+                    challenges: linkedChallenges,
+                },
+            },
+            {
+                self: `/battles/${battle.id}/challenges`,
+                battle: `/battles/${battle.id}`,
+            },
+        );
     }
 
     @Post(':id/finish')

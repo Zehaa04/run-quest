@@ -22,7 +22,7 @@ export default function Characters() {
     useEffect(() => {
         apiFetchJson("/characters")
             .then((data) => {
-                setCharacters(data);
+                setCharacters(data._embedded?.characters ?? []);
             })
             .catch((err) => {
                 console.error(err);

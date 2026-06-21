@@ -8,7 +8,7 @@ export default function Monsters() {
     fetch(`${API_URL}/monsters`)
       .then((res) => res.json())
       .then((data) => {
-        setMonsters(Array.isArray(data) ? data : data.results || []);
+          setMonsters(data._embedded?.monsters ?? []);
       })
       .catch((err) => {
         console.error(err);
