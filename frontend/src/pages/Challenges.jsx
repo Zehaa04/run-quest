@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { apiFetchJson } from "../utils/api";
+import {Link} from "react-router-dom";
+import {useEffect, useState} from "react";
+import {apiFetchJson} from "../utils/api";
 
 const CHALLENGES_REQUIRED = 2;
 
@@ -20,7 +20,9 @@ export default function Challenges() {
                 const active = characters.find((c) => c.active) || characters[0] || null;
 
                 if (!active?.roadmap?.id) {
-                    throw new Error("No roadmap for active character");
+                    console.warn("No active character or roadmap found.");
+                    setBattle(null);
+                    return;
                 }
 
                 const roadmap = await apiFetchJson(`/roadmaps/${active.roadmap.id}`);
@@ -47,13 +49,13 @@ export default function Challenges() {
                         if (results[i].status === "fulfilled") {
                             map[c.id] = results[i].value;
                         } else {
-                            map[c.id] = { canComplete: false };
+                            map[c.id] = { canFinish: false };
                         }
                     });
                     setCheckableMap(map);
                 }
             } catch (err) {
-                console.error(err);
+                console.error("API Fetch Error:", err);
                 setError("Challenges could not be loaded.");
             } finally {
                 setLoading(false);
@@ -72,7 +74,7 @@ export default function Challenges() {
         }));
         setCheckableMap((prev) => ({
             ...prev,
-            [updatedChallenge.id]: { canComplete: false },
+            [updatedChallenge.id]: {canFinish: false},
         }));
     }
 
@@ -83,7 +85,7 @@ export default function Challenges() {
                 method: "PATCH",
             });
             setBattleResult(result);
-            setBattle((prev) => ({ ...prev, finished: true }));
+            setBattle((prev) => ({...prev, finished: true}));
         } catch (err) {
             console.error(err);
         } finally {
@@ -92,212 +94,221 @@ export default function Challenges() {
     }
 
     const challenges = battle?.challenges || [];
-    const completedCount = challenges.filter((c) => c.finished).length;
+    const finishedCount = challenges.filter((c) => c.finished).length;
     const totalCount = challenges.length;
     const progression = battle?.progression || 0;
     const totalDistance = battle?.total_distance || 0;
     const mobReached = progression >= totalDistance;
-    const canFinishBattle = !battle?.finished && completedCount >= CHALLENGES_REQUIRED && mobReached;
+    const canFinishBattle = !battle?.finished && finishedCount >= CHALLENGES_REQUIRED && mobReached;
 
     return (
-                <main className="flex-1 p-8">
-                    <div className="flex justify-between items-start mb-10">
-                        <div>
-                            <p className="text-textSecondary text-sm">Home / Challenges</p>
-                            <h1 className="text-5xl font-bold mt-2">Challenges</h1>
-                            {battle && (
-                                <p className="text-gray-400 mt-3">
-                                    Level {battle.level} · {battle.description}
+        <main className="flex-1 p-8">
+            <div className="flex justify-between items-start mb-10">
+                <div>
+                    <p className="text-textSecondary text-sm">Home / Challenges</p>
+                    <h1 className="text-5xl font-bold mt-2">Challenges</h1>
+                    {battle && (
+                        <p className="text-gray-400 mt-3">
+                            Level {battle.level} · {battle.description}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {loading && <p className="text-gray-400">Loading challenges...</p>}
+            {error && <p className="text-red-400">{error}</p>}
+
+            {battleResult && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+                    <div
+                        className="bg-darkSurface rounded-2xl p-10 shadow-2xl text-center max-w-md mx-4 border border-primary/30">
+                        <div className="text-6xl mb-4 animate-bounce">⚔️</div>
+                        <h2 className="text-3xl font-bold text-primary mb-2">Boss Defeated!</h2>
+                        <p className="text-gray-300 mb-6">{battleResult.message}</p>
+                        {battleResult.nextBattle && (
+                            <p className="text-gray-400 text-sm mb-6">
+                                Next up: <span
+                                className="text-white font-medium">Level {battleResult.nextBattle.level}</span> — {battleResult.nextBattle.description}
+                            </p>
+                        )}
+                        <div className="flex gap-3 justify-center">
+                            <Link
+                                to="/roadmap"
+                                className="bg-primary text-white px-6 py-3 rounded-lg text-sm font-semibold hover:bg-primary/80 transition"
+                            >
+                                View Roadmap
+                            </Link>
+                            <button
+                                onClick={() => {
+                                    setBattleResult(null);
+                                    window.location.reload();
+                                }}
+                                className="bg-white/10 text-white px-6 py-3 rounded-lg text-sm font-semibold hover:bg-white/20 transition"
+                            >
+                                Continue
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {!loading && !error && battle && (
+                <div className="grid lg:grid-cols-3 gap-6 mb-6">
+                    <div className="lg:col-span-2 bg-darkSurface rounded-2xl p-8 shadow-lg">
+                        <h2 className="text-2xl font-semibold mb-2">Level Challenges</h2>
+                        <p className="text-gray-400 text-sm mb-6">
+                            Finish {CHALLENGES_REQUIRED} of {totalCount} challenges to defeat the boss.
+                        </p>
+
+                        <div className="mb-6 p-4 rounded-xl bg-[#111827] border border-white/10">
+                            <div className="flex justify-between items-center mb-2 text-sm">
+                                        <span className="text-gray-300 font-medium">
+                                                {mobReached ? "🗡️ Mob reached — challenges unlocked!" : "🏃 Running to the mob..."}
+                                        </span>
+                                <span className="text-gray-400">
+                                          {(progression / 1000).toFixed(2)} / {(totalDistance / 1000).toFixed(2)} km
+                                        </span>
+                            </div>
+                            <div className="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                                <div
+                                    className={`h-2 rounded-full transition-all duration-500 ${mobReached ? "bg-green-500" : "bg-yellow-500"}`}
+                                    style={{width: `${Math.min((progression / totalDistance) * 100, 100)}%`}}
+                                />
+                            </div>
+                            {!mobReached && (
+                                <p className="text-yellow-500/70 text-xs mt-2">
+                                    {((totalDistance - progression) / 1000).toFixed(2)} km remaining before challenges
+                                    unlock
                                 </p>
+                            )}
+                        </div>
+
+                        <div className={`space-y-5 ${!mobReached ? "opacity-50 pointer-events-none select-none" : ""}`}>
+                            {challenges.map((challenge) => (
+                                <ChallengeItem
+                                    key={challenge.id}
+                                    challenge={challenge}
+                                    canFinish={checkableMap[challenge.id]?.canFinish}
+                                    onFinished={handleChallengeFinished}
+                                />
+                            ))}
+                            {!mobReached && (
+                                <div className="text-center text-gray-500 text-sm py-4">
+                                    🔒 Run to the mob to unlock challenges
+                                </div>
                             )}
                         </div>
                     </div>
 
-                    {loading && <p className="text-gray-400">Loading challenges...</p>}
-                    {error && <p className="text-red-400">{error}</p>}
+                    <div className="space-y-6">
+                        <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
+                            <h2 className="text-2xl font-semibold mb-4">Boss</h2>
 
-                    {battleResult && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-                            <div className="bg-darkSurface rounded-2xl p-10 shadow-2xl text-center max-w-md mx-4 border border-primary/30">
-                                <div className="text-6xl mb-4 animate-bounce">⚔️</div>
-                                <h2 className="text-3xl font-bold text-primary mb-2">Boss Defeated!</h2>
-                                <p className="text-gray-300 mb-6">{battleResult.message}</p>
-                                {battleResult.nextBattle && (
-                                    <p className="text-gray-400 text-sm mb-6">
-                                        Next up: <span className="text-white font-medium">Level {battleResult.nextBattle.level}</span> — {battleResult.nextBattle.description}
-                                    </p>
-                                )}
-                                <div className="flex gap-3 justify-center">
-                                    <Link
-                                        to="/roadmap"
-                                        className="bg-primary text-white px-6 py-3 rounded-lg text-sm font-semibold hover:bg-primary/80 transition"
-                                    >
-                                        View Roadmap
-                                    </Link>
-                                    <button
-                                        onClick={() => { setBattleResult(null); window.location.reload(); }}
-                                        className="bg-white/10 text-white px-6 py-3 rounded-lg text-sm font-semibold hover:bg-white/20 transition"
-                                    >
-                                        Continue
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {!loading && !error && battle && (
-                        <div className="grid lg:grid-cols-3 gap-6 mb-6">
-                            <div className="lg:col-span-2 bg-darkSurface rounded-2xl p-8 shadow-lg">
-                                <h2 className="text-2xl font-semibold mb-2">Level Challenges</h2>
-                                <p className="text-gray-400 text-sm mb-6">
-                                    Complete {CHALLENGES_REQUIRED} of {totalCount} challenges to defeat the boss.
-                                </p>
-
-                                <div className="mb-6 p-4 rounded-xl bg-[#111827] border border-white/10">
-                                    <div className="flex justify-between items-center mb-2 text-sm">
-                    <span className="text-gray-300 font-medium">
-                      {mobReached ? "🗡️ Mob reached — challenges unlocked!" : "🏃 Running to the mob..."}
-                    </span>
-                                        <span className="text-gray-400">
-                      {(progression / 1000).toFixed(2)} / {(totalDistance / 1000).toFixed(2)} km
-                    </span>
-                                    </div>
-                                    <div className="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
-                                        <div
-                                            className={`h-2 rounded-full transition-all duration-500 ${mobReached ? "bg-green-500" : "bg-yellow-500"}`}
-                                            style={{ width: `${Math.min((progression / totalDistance) * 100, 100)}%` }}
-                                        />
-                                    </div>
-                                    {!mobReached && (
-                                        <p className="text-yellow-500/70 text-xs mt-2">
-                                            {((totalDistance - progression) / 1000).toFixed(2)} km remaining before challenges unlock
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div className={`space-y-5 ${!mobReached ? "opacity-50 pointer-events-none select-none" : ""}`}>
-                                    {challenges.map((challenge) => (
-                                        <ChallengeItem
-                                            key={challenge.id}
-                                            challenge={challenge}
-                                            canComplete={checkableMap[challenge.id]?.canComplete}
-                                            onFinished={handleChallengeFinished}
-                                        />
-                                    ))}
-                                    {!mobReached && (
-                                        <div className="text-center text-gray-500 text-sm py-4">
-                                            🔒 Run to the mob to unlock challenges
-                                        </div>
-                                    )}
-                                </div>
+                            <div
+                                className="relative w-full h-64 rounded-xl border border-white/10 mb-5 bg-[#111827] overflow-hidden">
+                                <div className="absolute inset-0 animate-pulse bg-white/5"
+                                     id={`skeleton-${battle.monster_id}`}/>
+                                <img
+                                    src={`https://www.dnd5eapi.co${monster?.image}`}
+                                    alt={monster?.name || battle.monster_id}
+                                    className="w-full h-full object-contain"
+                                    onLoad={() => {
+                                        const skeleton = document.getElementById(`skeleton-${battle.monster_id}`);
+                                        if (skeleton) skeleton.style.display = "none";
+                                    }}
+                                    onError={(e) => {
+                                        e.target.style.display = "none";
+                                        const skeleton = document.getElementById(`skeleton-${battle.monster_id}`);
+                                        if (skeleton) skeleton.innerHTML = '<p class="text-gray-500 text-sm flex items-center justify-center h-full">No image available</p>';
+                                    }}
+                                />
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
-                                    <h2 className="text-2xl font-semibold mb-4">Boss</h2>
+                            <h3 className="text-xl font-semibold capitalize">
+                                {monster?.name || battle.monster_id}
+                            </h3>
 
-                                    <div className="relative w-full h-64 rounded-xl border border-white/10 mb-5 bg-[#111827] overflow-hidden">
-                                        <div className="absolute inset-0 animate-pulse bg-white/5" id={`skeleton-${battle.monster_id}`} />
-                                        <img
-                                            src={`https://www.dnd5eapi.co${monster?.image}`}
-                                            alt={monster?.name || battle.monster_id}
-                                            className="w-full h-full object-contain"
-                                            onLoad={() => {
-                                                const skeleton = document.getElementById(`skeleton-${battle.monster_id}`);
-                                                if (skeleton) skeleton.style.display = "none";
-                                            }}
-                                            onError={(e) => {
-                                                e.target.style.display = "none";
-                                                const skeleton = document.getElementById(`skeleton-${battle.monster_id}`);
-                                                if (skeleton) skeleton.innerHTML = '<p class="text-gray-500 text-sm flex items-center justify-center h-full">No image available</p>';
-                                            }}
-                                        />
-                                    </div>
+                            <p className="text-gray-300 text-sm mt-2 mb-5">
+                                The boss takes damage when level challenges are finished.
+                            </p>
 
-                                    <h3 className="text-xl font-semibold capitalize">
-                                        {monster?.name || battle.monster_id}
-                                    </h3>
+                            <div className="flex justify-between mb-2 text-sm text-gray-300">
+                                <span>Boss Damage</span>
+                                <span>{Math.min(finishedCount, CHALLENGES_REQUIRED)} / {CHALLENGES_REQUIRED}</span>
+                            </div>
 
-                                    <p className="text-gray-300 text-sm mt-2 mb-5">
-                                        The boss takes damage when level challenges are completed.
-                                    </p>
+                            <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden mb-4">
+                                <div
+                                    className={`h-3 rounded-full transition-all duration-500 ${battle.finished ? "bg-green-500" : "bg-primary"}`}
+                                    style={{width: `${Math.min((finishedCount / CHALLENGES_REQUIRED) * 100, 100)}%`}}
+                                />
+                            </div>
 
-                                    <div className="flex justify-between mb-2 text-sm text-gray-300">
-                                        <span>Boss Damage</span>
-                                        <span>{Math.min(completedCount, CHALLENGES_REQUIRED)} / {CHALLENGES_REQUIRED}</span>
-                                    </div>
+                            <p className="text-gray-400 text-sm mb-5">
+                                {battle.finished
+                                    ? "Boss defeated!"
+                                    : !mobReached
+                                        ? "Run to the mob before you can fight!"
+                                        : canFinishBattle
+                                            ? "All required challenges finished. Ready to finish the battle!"
+                                            : "Finish more challenges to defeat this boss."}
+                            </p>
 
-                                    <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden mb-4">
-                                        <div
-                                            className={`h-3 rounded-full transition-all duration-500 ${battle.finished ? "bg-green-500" : "bg-primary"}`}
-                                            style={{ width: `${Math.min((completedCount / CHALLENGES_REQUIRED) * 100, 100)}%` }}
-                                        />
-                                    </div>
-
-                                    <p className="text-gray-400 text-sm mb-5">
-                                        {battle.finished
-                                            ? "Boss defeated!"
+                            {!battle.finished && (
+                                <button
+                                    type="button"
+                                    onClick={handleFinishBattle}
+                                    disabled={!canFinishBattle || finishingBattle}
+                                    className={`w-full py-3 rounded-xl text-sm font-bold transition ${
+                                        canFinishBattle
+                                            ? "bg-primary text-white hover:bg-primary/80 animate-pulse hover:animate-none"
+                                            : "bg-gray-700 text-gray-500 cursor-not-allowed"
+                                    } disabled:opacity-50`}
+                                >
+                                    {finishingBattle
+                                        ? "Finishing battle..."
+                                        : canFinishBattle
+                                            ? "⚔️ Defeat the Boss!"
                                             : !mobReached
-                                                ? "Run to the mob before you can fight!"
-                                                : canFinishBattle
-                                                    ? "All required challenges completed. Ready to finish the battle!"
-                                                    : "Complete more challenges to defeat this boss."}
-                                    </p>
+                                                ? `🏃 ${((totalDistance - progression) / 1000).toFixed(2)} km to mob`
+                                                : `${finishedCount} / ${CHALLENGES_REQUIRED} challenges needed`}
+                                </button>
+                            )}
 
-                                    {!battle.finished && (
-                                        <button
-                                            type="button"
-                                            onClick={handleFinishBattle}
-                                            disabled={!canFinishBattle || finishingBattle}
-                                            className={`w-full py-3 rounded-xl text-sm font-bold transition ${
-                                                canFinishBattle
-                                                    ? "bg-primary text-white hover:bg-primary/80 animate-pulse hover:animate-none"
-                                                    : "bg-gray-700 text-gray-500 cursor-not-allowed"
-                                            } disabled:opacity-50`}
-                                        >
-                                            {finishingBattle
-                                                ? "Finishing battle..."
-                                                : canFinishBattle
-                                                    ? "⚔️ Defeat the Boss!"
-                                                    : !mobReached
-                                                        ? `🏃 ${((totalDistance - progression) / 1000).toFixed(2)} km to mob`
-                                                        : `${completedCount} / ${CHALLENGES_REQUIRED} challenges needed`}
-                                        </button>
-                                    )}
-
-                                    {battle.finished && (
-                                        <div className="w-full py-3 rounded-xl text-sm font-bold text-center bg-green-500/20 text-green-400">
-                                            ✓ Boss defeated
-                                        </div>
-                                    )}
+                            {battle.finished && (
+                                <div
+                                    className="w-full py-3 rounded-xl text-sm font-bold text-center bg-green-500/20 text-green-400">
+                                    ✓ Boss defeated
                                 </div>
-                            </div>
+                            )}
                         </div>
-                    )}
+                    </div>
+                </div>
+            )}
 
-                    {!loading && !error && !battle && (
-                        <p className="text-gray-400">No active battle found.</p>
-                    )}
-                </main>
+            {!loading && !error && !battle && (
+                <p className="text-gray-400">No active battle found.</p>
+            )}
+        </main>
     );
 }
 
 
-function ChallengeItem({ challenge, canComplete, onFinished }) {
+function ChallengeItem({challenge, canFinish: canFinish, onFinished}) {
     const [finishing, setFinishing] = useState(false);
     const [finishError, setFinishError] = useState("");
-    const completed = challenge.finished;
+    const finished = challenge.finished;
 
     async function handleFinish() {
         setFinishing(true);
         setFinishError("");
         try {
-            const updated = await apiFetchJson(`/challenges/${challenge.id}/complete`, {
+            const updated = await apiFetchJson(`/challenges/${challenge.id}/finish`, {
                 method: "POST",
             });
             onFinished(updated);
         } catch (err) {
-            setFinishError(err?.message || "Could not complete challenge.");
+            setFinishError(err?.message || "Could not finish challenge.");
         } finally {
             setFinishing(false);
         }
@@ -306,7 +317,7 @@ function ChallengeItem({ challenge, canComplete, onFinished }) {
     return (
         <div
             className={`rounded-xl p-5 border transition ${
-                completed
+                finished
                     ? "bg-green-500/10 border-green-500/40"
                     : "bg-[#111827] border-white/10 hover:border-primary"
             }`}
@@ -315,58 +326,58 @@ function ChallengeItem({ challenge, canComplete, onFinished }) {
                 <div>
                     <h3 className="text-lg font-semibold capitalize">{challenge.category}</h3>
                     <p className="text-gray-400 text-sm mt-1">{challenge.description}</p>
-                    <ChallengeTargets challenge={challenge} />
+                    <ChallengeTargets challenge={challenge}/>
 
-                    {completed && challenge.used_activity_name && (
+                    {finished && challenge.used_activity_name && (
                         <p className="text-green-400/70 text-xs mt-2">
-                            Completed with: {challenge.used_activity_name}
+                            Finished with: {challenge.used_activity_name}
                             {challenge.used_activity_date && (
                                 <> · {new Date(challenge.used_activity_date).toLocaleDateString()}</>
                             )}
                         </p>
                     )}
 
-                    {!completed && canComplete === false && (
+                    {!finished && canFinish === false && (
                         <p className="text-gray-500 text-xs mt-2">⚠ No matching activity found</p>
                     )}
                 </div>
 
                 <span
                     className={`text-xs px-3 py-1 rounded-full whitespace-nowrap ${
-                        completed
+                        finished
                             ? "bg-green-500/20 text-green-400"
-                            : canComplete
+                            : canFinish
                                 ? "bg-accent/20 text-accent"
                                 : "bg-gray-700/50 text-gray-500"
                     }`}
                 >
-          {completed ? "Completed" : canComplete ? "Ready" : "Waiting"}
+          {finished ? "Finished" : canFinish ? "Ready" : "Waiting"}
         </span>
             </div>
 
             {finishError && <p className="text-red-400 text-xs mb-3">{finishError}</p>}
 
             <div className="flex justify-end">
-                {completed ? (
+                {finished ? (
                     <button
                         type="button"
                         disabled
                         className="bg-green-500/20 text-green-400 px-4 py-2 rounded-lg text-sm font-medium cursor-default"
                     >
-                        Completed
+                        Finished
                     </button>
                 ) : (
                     <button
                         type="button"
                         onClick={handleFinish}
-                        disabled={!canComplete || finishing}
+                        disabled={!canFinish || finishing}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                            canComplete
+                            canFinish
                                 ? "bg-primary text-white hover:bg-primary/80"
                                 : "bg-gray-700 text-gray-500 cursor-not-allowed"
                         } disabled:opacity-50`}
                     >
-                        {finishing ? "Checking..." : canComplete ? "Complete Challenge" : "No matching activity"}
+                        {finishing ? "Checking..." : canFinish ? "Finish Challenge" : "No matching activity"}
                     </button>
                 )}
             </div>
@@ -374,7 +385,7 @@ function ChallengeItem({ challenge, canComplete, onFinished }) {
     );
 }
 
-function ChallengeTargets({ challenge }) {
+function ChallengeTargets({challenge}) {
     const targets = [];
 
     if (challenge.distance != null) targets.push(`${(challenge.distance / 1000).toFixed(1)} km`);

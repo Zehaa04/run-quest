@@ -60,21 +60,21 @@ export default function Profile() {
     ? characterImages[activeCharacter.image]
     : undefined;
 
-  const completedChallenges = storyline.flatMap((battle) => battle.challenges || [])
+  const finishedChallenges = storyline.flatMap((battle) => battle.challenges || [])
     .filter((challenge) => challenge.finished);
 
-  const totalMovingTime = completedChallenges.reduce(
-    (sum, challenge) => sum + getCompletedChallengeValue(challenge, "moving_time"),
+  const totalMovingTime = finishedChallenges.reduce(
+    (sum, challenge) => sum + getFinishedChallengeValue(challenge, "moving_time"),
     0
   );
 
-  const totalDistance = completedChallenges.reduce(
-    (sum, challenge) => sum + getCompletedChallengeValue(challenge, "distance"),
+  const totalDistance = finishedChallenges.reduce(
+    (sum, challenge) => sum + getFinishedChallengeValue(challenge, "distance"),
     0
   ) / 1000;
 
-  const totalElevationGain = completedChallenges.reduce(
-    (sum, challenge) => sum + getCompletedChallengeValue(challenge, "total_elevation_gain"),
+  const totalElevationGain = finishedChallenges.reduce(
+    (sum, challenge) => sum + getFinishedChallengeValue(challenge, "total_elevation_gain"),
     0
   );
 
@@ -170,7 +170,7 @@ export default function Profile() {
                 </h2>
 
                 <p className="text-gray-400 text-sm mb-6">
-                  Your current progress based on completed challenges.
+                  Your current progress based on finished challenges.
                 </p>
 
                 <div className="grid md:grid-cols-3 gap-4">
@@ -302,7 +302,7 @@ function StatusRow({ label, value }) {
   );
 }
 
-function getCompletedChallengeValue(challenge, field) {
+function getFinishedChallengeValue(challenge, field) {
   if (challenge[field] == null) {
     return 0;
   }

@@ -41,7 +41,7 @@ useEffect(() => {
             </h1>
 
             <p className="text-gray-400 mt-3">
-              Complete this weekly goal to earn extra progress and stay active.
+              Finish this weekly goal to earn extra progress and stay active.
             </p>
           </div>
 
@@ -70,7 +70,7 @@ useEffect(() => {
                   </div>
 
                   <span className="text-xs px-3 py-1 rounded-full bg-accent/20 text-accent whitespace-nowrap">
-                    {challenge?.finished ? "Completed" : "In Progress"}
+                    {challenge?.finished ? "Finished" : "In Progress"}
                   </span>
                 </div>
 
@@ -97,7 +97,7 @@ useEffect(() => {
                       : "bg-gray-700 text-gray-400 cursor-not-allowed"
                   }`}
                 >
-                  {challenge?.finished ? "Completed" : "Not ready yet"}
+                  {challenge?.finished ? "Finished" : "Not ready yet"}
                 </button>
               </div>
             </div>

@@ -47,7 +47,7 @@ export default function Game() {
       {/* ACTIONS */}
       <div style={styles.card}>
         <h3>Actions</h3>
-        <button onClick={() => gainXP(30)}>Complete Activity (+30 XP)</button>
+        <button onClick={() => gainXP(30)}>Finish Activity (+30 XP)</button>
         <button onClick={() => gainXP(50)}>Fight Monster (+50 XP)</button>
         <button onClick={() => gainXP(10)}>Daily Bonus (+10 XP)</button>
       </div>

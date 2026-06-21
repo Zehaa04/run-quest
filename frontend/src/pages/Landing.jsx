@@ -85,7 +85,7 @@ export default function Landing() {
 
             <Card
               title="Track Progress"
-              text="Complete challenges, earn rewards, and improve your running routine"
+              text="Finish challenges, earn rewards, and improve your running routine"
             />
           </div>
         </section>

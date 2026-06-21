@@ -48,7 +48,7 @@ export default function Dashboard() {
     load();
   }, []);
 
-  const completedChallenges =
+  const finishedChallenges =
       battle?.challenges?.filter((c) => c.finished).length || 0;
 
   const totalChallenges =
@@ -125,7 +125,7 @@ export default function Dashboard() {
                     <DashboardCard
                         to="/challenges"
                         title="Challenges"
-                        text={`${completedChallenges} of ${totalChallenges} challenges completed for this battle.`}
+                        text={`${finishedChallenges} of ${totalChallenges} challenges finished for this battle.`}
                     />
                   </div>
                 </>

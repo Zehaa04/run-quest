@@ -23,7 +23,7 @@ export class ChallengesController {
 
         return toResource(
             {
-                canComplete: activity !== null,
+                canFinish: activity !== null,
                 activity: activity ? toResource(activity, {
                     self: `/activities/${activity.id}`,
                     collection: '/activities',
@@ -32,16 +32,16 @@ export class ChallengesController {
             {
                 self: `/challenges/${id}/check`,
                 challenge: `/challenges/${id}`,
-                complete: activity ? { href: `/challenges/${id}/complete`, method: 'POST' } : undefined,
+                finish: activity ? { href: `/challenges/${id}/finish`, method: 'POST' } : undefined,
             },
         );
     }
 
-    @Post(':id/complete')
+    @Post(':id/finish')
     @UseGuards(JwtAuthGuard)
-    async complete(@Param('id') id: string, @Req() req) {
+    async finish(@Param('id') id: string, @Req() req) {
         const userId = req.user.id;
-        const challenge = await this.challengeService.completeChallenge(userId, +id);
+        const challenge = await this.challengeService.finishChallenge(userId, +id);
 
         return this.toChallengeResource(challenge);
     }
@@ -54,7 +54,7 @@ export class ChallengesController {
         return toResource(challenge, {
             self: '/challenges/' + challenge.id,
             check: '/challenges/' + challenge.id + '/check',
-            complete: !challenge.finished ? { href: '/challenges/' + challenge.id + '/complete', method: 'POST' } : undefined,
+            finish: !challenge.finished ? { href: '/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
             battle: challenge.battle?.id ? '/battles/' + challenge.battle.id : undefined,
             nextChallenge: nextChallenge ? '/challenges/' + nextChallenge.id : undefined,
             activity: challenge.used_activity_id ? '/activities/' + challenge.used_activity_id : undefined,

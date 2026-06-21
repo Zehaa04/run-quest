@@ -23,18 +23,19 @@ export default function Roadmap() {
                 }
 
                 if (!active?.roadmap?.id) {
-                    throw new Error("No roadmap for active character");
+                    console.warn(`Character ${active.id || ''} has no active roadmap.`);
+                    setRoadmap(null);
+                    return;
                 }
 
                 const data = await apiFetchJson(`/roadmaps/${active.roadmap.id}`);
                 setRoadmap(data);
 
-                // Lade Monster-Namen für alle Battles
                 if (data.battles?.length) {
                     const names = {};
                     const monsterFetches = data.battles
                         .map((b) => b.monster_id)
-                        .filter((id, idx, arr) => arr.indexOf(id) === idx) // deduplicate
+                        .filter((id, idx, arr) => arr.indexOf(id) === idx)
                         .map((monsterId) =>
                             apiFetchJson(`/monsters/${monsterId}`)
                                 .then((m) => {
@@ -48,7 +49,7 @@ export default function Roadmap() {
                     setMonsterNames(names);
                 }
             } catch (err) {
-                console.error(err);
+                console.error("Failed to load roadmap data:", err);
                 setError("Roadmap could not be loaded.");
             } finally {
                 setLoading(false);
@@ -64,7 +65,7 @@ export default function Roadmap() {
     const currentIndex = allBattles.findIndex((b) => b.id === currentBattleId);
     const nextBattle = currentIndex !== -1 ? allBattles[currentIndex + 1] : null;
     const currentBattle = currentIndex !== -1 ? allBattles[currentIndex] : null;
-    // vergangene Battles: neueste zuerst (direkt vor current → weiter zurück)
+
     const pastBattles = currentIndex > 0
         ? allBattles.slice(0, currentIndex).reverse()
         : [];
@@ -106,11 +107,10 @@ export default function Roadmap() {
                         <div className="bg-darkSurface rounded-2xl p-8 shadow-lg">
                             <h2 className="text-2xl font-semibold mb-2">Battle Path</h2>
                             <p className="text-gray-400 text-sm mb-6">
-                                Complete {CHALLENGES_REQUIRED} challenges per battle to unlock the next one.
+                                Finish {CHALLENGES_REQUIRED} challenges per battle to unlock the next one.
                             </p>
 
                             <div className="space-y-4">
-                                {/* Nächstes Battle: angedeutet, geblurrt */}
                                 {nextBattle ? (
                                     <div className="relative">
                                         <div className="blur-sm opacity-40 pointer-events-none select-none">
@@ -118,7 +118,7 @@ export default function Roadmap() {
                                         </div>
                                         <div className="absolute inset-0 flex items-center justify-center">
                                             <span className="bg-black/60 text-gray-300 text-xs px-3 py-1 rounded-full border border-white/10">
-                                                🔒 Complete current battle to unlock
+                                                🔒 Finish current battle to unlock
                                             </span>
                                         </div>
                                     </div>
@@ -129,13 +129,12 @@ export default function Roadmap() {
                                         <div className="w-full bg-gray-800 h-3 rounded-full" />
                                         <div className="absolute inset-0 flex items-center justify-center blur-none">
                                             <span className="bg-black/60 text-gray-300 text-xs px-3 py-1 rounded-full border border-white/10">
-                                                🔒 Complete current battle to unlock
+                                                🔒 Finish current battle to unlock
                                             </span>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* Aktuelles Battle – prominent */}
                                 {currentBattle && (
                                     <BattleRow
                                         battle={currentBattle}
@@ -144,7 +143,6 @@ export default function Roadmap() {
                                     />
                                 )}
 
-                                {/* Vergangene Battles: neueste zuerst */}
                                 {pastBattles.map((battle) => (
                                     <BattleRow
                                         key={battle.id}
@@ -161,7 +159,7 @@ export default function Roadmap() {
 }
 
 function BattleRow({ battle, isCurrent, monsterName }) {
-    const completedChallenges = battle.challenges?.filter((c) => c.finished).length || 0;
+    const finishedChallenges = battle.challenges?.filter((c) => c.finished).length || 0;
     const progression = battle.progression || 0;
     const totalDistance = battle.total_distance || 0;
     const mobReached = progression >= totalDistance;
@@ -170,7 +168,7 @@ function BattleRow({ battle, isCurrent, monsterName }) {
     let statusClasses = "bg-gray-700 text-gray-400";
 
     if (battle.finished) {
-        statusLabel = "Completed";
+        statusLabel = "Finished";
         statusClasses = "bg-green-500/20 text-green-400";
     } else if (isCurrent) {
         statusLabel = mobReached ? "Boss Fight" : "Travelling";
@@ -200,7 +198,6 @@ function BattleRow({ battle, isCurrent, monsterName }) {
                 </span>
             </div>
 
-            {/* Travel progress */}
             <div className="flex justify-between mb-1 text-sm text-gray-300">
                 <span>Travel to Boss</span>
                 <span>
@@ -215,15 +212,14 @@ function BattleRow({ battle, isCurrent, monsterName }) {
                 />
             </div>
 
-            {/* Challenge progress – only once mob is reached */}
             {mobReached && (
                 <>
                     <div className="flex justify-between mb-1 text-sm text-gray-300">
                         <span>Challenges</span>
                         <span>
-                            {Math.min(completedChallenges, CHALLENGES_REQUIRED)} / {CHALLENGES_REQUIRED}
-                            {completedChallenges > CHALLENGES_REQUIRED && (
-                                <span className="text-gray-500 ml-1">({completedChallenges} total)</span>
+                            {Math.min(finishedChallenges, CHALLENGES_REQUIRED)} / {CHALLENGES_REQUIRED}
+                            {finishedChallenges > CHALLENGES_REQUIRED && (
+                                <span className="text-gray-500 ml-1">({finishedChallenges} total)</span>
                             )}
                         </span>
                     </div>
@@ -233,11 +229,11 @@ function BattleRow({ battle, isCurrent, monsterName }) {
                             <div key={i} className="flex-1 bg-gray-700 h-2 rounded-full overflow-hidden">
                                 <div
                                     className={`h-2 rounded-full transition-all duration-500 ${
-                                        battle.finished || completedChallenges > i
+                                        battle.finished || finishedChallenges > i
                                             ? "bg-green-500"
                                             : "bg-primary"
                                     }`}
-                                    style={{ width: completedChallenges > i ? "100%" : "0%" }}
+                                    style={{ width: finishedChallenges > i ? "100%" : "0%" }}
                                 />
                             </div>
                         ))}

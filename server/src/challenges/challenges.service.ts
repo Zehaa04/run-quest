@@ -150,7 +150,7 @@ export class ChallengesService {
     return activities.find((a) => this.satisfiesChallenge(a, challenge)) ?? null;
   }
 
-  async completeChallenge(userId: number, challengeId: number): Promise<Challenge> {
+  async finishChallenge(userId: number, challengeId: number): Promise<Challenge> {
     const challenge = await this.challengeRepository.findOne({
       where: {
         id: challengeId,
