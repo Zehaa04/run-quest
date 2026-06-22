@@ -431,8 +431,8 @@ function formatSpeed(metersPerSecond) {
     return ((Number(metersPerSecond) || 0) * 3.6).toFixed(1);
 }
 
-function formatDistance(kilometers) {
-  return (Number(kilometers) || 0).toFixed(1);
+function formatDistance(meters) {
+  return ((Number(meters) || 0) / 1000).toFixed(2);
 }
 
 // Converts m/s to a min:sec per km pace string, e.g. "5:30"

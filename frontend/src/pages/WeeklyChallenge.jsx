@@ -1,133 +1,133 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { API_URL } from "../config";
+
+function getTimeUntilNextMonday() {
+  const now = new Date();
+
+  const nextMonday = new Date(now);
+  const day = now.getDay(); // Sunday = 0, Monday = 1
+
+  const daysUntilMonday = day === 1 ? 7 : (8 - day) % 7;
+
+  nextMonday.setDate(now.getDate() + daysUntilMonday);
+  nextMonday.setHours(0, 0, 0, 0);
+
+  const diff = nextMonday - now;
+
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / (1000 * 60)) % 60),
+    seconds: Math.floor((diff / 1000) % 60),
+  };
+}
+
 export default function WeeklyChallenge() {
+  const [timeLeft, setTimeLeft] = useState(() => getTimeUntilNextMonday());
 
-const [challenge, setChallenge] = useState(null);
-const [loading, setLoading] = useState(true);
-const [error, setError] = useState("");
-useEffect(() => {
-  fetch(`${API_URL}/weekly_challenges`, {
-    headers: {
-      Authorization: "Bearer mock-token"
-    }
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error("Weekly Challenge konnte nicht geladen werden");
-      }
-      return response.json();
-    })
-    .then((data) => {
-      console.log("Weekly Challenge Mock:", data);
-      setChallenge(data[0]);
-    })
-    .catch((error) => {
-      console.error(error);
-      setError("Weekly Challenge konnte nicht geladen werden.");
-    })
-    .finally(() => {
-      setLoading(false);
-    });
-}, []);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeLeft(getTimeUntilNextMonday());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-        <main className="flex-1 p-8">
-          <div className="mb-10">
-            <p className="text-textSecondary text-sm">
-              Home / Weekly Challenge
-            </p>
+    <main className="flex-1 p-8">
+      <div className="mb-10">
+        <p className="text-textSecondary text-sm">
+          Home / Weekly Challenge
+        </p>
 
-            <h1 className="text-5xl font-bold mt-2">
-              Weekly Challenge
-            </h1>
+        <h1 className="text-5xl font-bold mt-2">
+          Weekly Challenge (Preview)
+        </h1>
 
-            <p className="text-gray-400 mt-3">
-              Finish this weekly goal to earn extra progress and stay active.
-            </p>
-          </div>
+        <p className="text-gray-400 mt-3">
+          A weekly preview goal to keep you motivated between boss fights.
+        </p>
+      </div>
 
-          <div className="grid lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-darkSurface rounded-2xl p-8 shadow-lg">
-              <h2 className="text-2xl font-semibold mb-2">
-                Current Weekly Challenge
-              </h2>
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-darkSurface rounded-2xl p-8 shadow-lg">
+          <h2 className="text-2xl font-semibold mb-2">
+            Current Weekly Challenge
+          </h2>
 
-              <p className="text-gray-400 text-sm mb-6">
-                This challenge is independent from the boss fight and resets every week.
-              </p>
-                {loading && <p className="text-gray-400">Loading weekly challenge...</p>}
-                {error && <p className="text-red-400">{error}</p>}
+          <p className="text-gray-400 text-sm mb-6">
+            Weekly challenges are planned as an additional motivation feature and are currently shown as a static preview.
+          </p>
 
-              <div className="bg-[#111827] rounded-xl p-6 border border-white/10">
-                <div className="flex justify-between items-start gap-4 mb-5">
-                  <div>
-                    <h3 className="text-2xl font-semibold">
-                      {challenge?.category || "Weekly Challenge"}
-                    </h3>
+          <div className="bg-[#111827] rounded-xl p-6 border border-white/10">
+            <div className="flex justify-between items-start gap-4 mb-5">
+              <div>
+                <h3 className="text-2xl font-semibold">
+                  Weekly Motivation Goal
+                </h3>
 
-                    <p className="text-gray-400 text-sm mt-2">
-                      {challenge?.description || "Loading challenge..."}
-                    </p>
-                  </div>
+                <p className="text-gray-400 text-sm mt-2">
+                  Stay active this week and try to complete at least one run. Weekly challenges are currently displayed as a preview feature.
+                </p>
+              </div>
 
-                  <span className="text-xs px-3 py-1 rounded-full bg-accent/20 text-accent whitespace-nowrap">
-                    {challenge?.finished ? "Finished" : "In Progress"}
-                  </span>
-                </div>
+              <span className="text-xs px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-400 whitespace-nowrap">
+                Preview
+              </span>
+            </div>
 
-                <div className="flex justify-between mb-2 text-sm text-gray-300">
-                  <span>Progress</span>
-                  <span>{Math.round((challenge?.progression || 0) * 100)}%</span>
-                </div>
+            <div className="grid sm:grid-cols-3 gap-4 mb-6">
+              <div className="rounded-lg bg-darkSurface p-4 border border-white/5">
+                <p className="text-gray-400 text-xs">Goal</p>
+                <p className="text-lg font-semibold mt-1">1 Run</p>
+              </div>
 
-                <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden mb-6">
-                  <div
-                    className={`h-3 rounded-full ${
-                      challenge?.finished ? "bg-green-500" : "bg-accent"
-                    }`}
-                    style={{ width: `${Math.round((challenge?.progression || 0) * 100)}%` }}
-                  ></div>
-                </div>
+              <div className="rounded-lg bg-darkSurface p-4 border border-white/5">
+                <p className="text-gray-400 text-xs">Focus</p>
+                <p className="text-lg font-semibold mt-1">Consistency</p>
+              </div>
 
-                <button
-                  type="button"
-                  disabled={!challenge?.finished}
-                  className={`w-full px-4 py-2 rounded-lg text-sm font-medium ${
-                    challenge?.finished
-                      ? "bg-green-500/20 text-green-400 cursor-default"
-                      : "bg-gray-700 text-gray-400 cursor-not-allowed"
-                  }`}
-                >
-                  {challenge?.finished ? "Finished" : "Not ready yet"}
-                </button>
+              <div className="rounded-lg bg-darkSurface p-4 border border-white/5">
+                <p className="text-gray-400 text-xs">Reward</p>
+                <p className="text-lg font-semibold mt-1">Bonus Progress</p>
               </div>
             </div>
 
-            <div className="space-y-6">
-              <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
-                <h2 className="text-2xl font-semibold mb-4">
-                  Time Left
-                </h2>
-
-                <p className="text-4xl font-bold text-primary">
-                  3d 14h
-                </p>
-
-                <p className="text-gray-400 text-sm mt-3">
-                  The weekly challenge resets at the end of the week.
-                </p>
-              </div>
-
-              <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
-                <h2 className="text-2xl font-semibold mb-4">
-                  Reward
-                </h2>
-
-                <p className="text-gray-300 text-sm">
-                  Weekly challenges give bonus progress, but they are not required to defeat the boss.
-                </p>
-              </div>
-            </div>
+            <Link
+              to="/activities"
+              className="block w-full text-center px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-primaryDark transition"
+            >
+              View Activities
+            </Link>
           </div>
-        </main>
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
+            <h2 className="text-2xl font-semibold mb-4">
+              Time Left
+            </h2>
+
+            <p className="text-4xl font-bold text-primary">
+              {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s
+            </p>
+
+            <p className="text-gray-400 text-sm mt-3">
+              The weekly challenge resets at the end of the week.
+            </p>
+          </div>
+
+          <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
+            <h2 className="text-2xl font-semibold mb-4">
+              Reward
+            </h2>
+
+            <p className="text-gray-300 text-sm">
+              Weekly challenges give bonus progress, but they are not required to defeat the boss.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
