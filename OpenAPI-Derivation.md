@@ -8,13 +8,15 @@ Die Grundidee der Plattform ist die Verbindung von realen Fitnessdaten aus Strav
 
 Aus dieser Idee ergaben sich mehrere zentrale Funktionsbereiche:
 
-- Benutzerverwaltung und Authentifizierung
+- Benutzerverwaltung und Authentifizierung via Google OAuth 2.0
 - Verknüpfung mit Strava
 - Anzeigen und Auswerten von Aktivitäten
 - Charaktererstellung und Charakterverwaltung
 - DnD-Elemente wie Klassen, Rassen und Monster
-- Storyline mit Kämpfen und Challenges
-- Weekly Challenges und Fortschrittssystem
+- Roadmap mit Battles und Challenges
+- Fortschritts- und Levelsystem
+
+Die API folgt dem Richardson Maturity Model (RMM) Level 3: individuelle Ressourcen mit eigenen URLs (Level 1), korrekter Einsatz von HTTP-Methoden und Statuscodes (Level 2) sowie HATEOAS via HAL (Hypertext Application Language) mit `_links` und `_embedded` in allen Antworten (Level 3).
 
 ---
 
@@ -24,233 +26,226 @@ Aus den User Stories wurden zunächst die wichtigsten fachlichen Objekte der Anw
 
 | User Story / Überlegung | Abgeleitete Ressource |
 |---|---|
-| Als Benutzer möchte ich einen Account erstellen und mich einloggen können | User, LoginRequest |
-| Als Benutzer möchte ich meinen Strava-Account verknüpfen können | Strava Connect |
+| Als Benutzer möchte ich mich über Google einloggen können | User, LoginResource |
+| Als Benutzer möchte ich meinen Strava-Account verknüpfen können | Strava Authorization, Strava Synchronization |
 | Als Benutzer möchte ich meine bisherigen Aktivitäten von Strava sehen können | Activity |
 | Als Benutzer möchte ich mindestens einen Charakter erstellen können | Character |
 | Als Benutzer möchte ich eine Rasse und Klasse auswählen können | Race, Class |
 | Als Benutzer möchte ich mit Strava-Aktivitäten DnD-Mobs bekämpfen | Battle, Monster, Challenge |
-| Als Benutzer möchte ich Weekly Challenges erfüllen können | Challenge |
-| Als Benutzer möchte ich sehen, was als Nächstes kommt und was ich bereits geschafft habe | Storyline, Battle |
+| Als Benutzer möchte ich sehen, was als Nächstes kommt und was ich bereits geschafft habe | Roadmap, Battle |
 | Als Benutzer möchte ich Anfänger/Profi angeben oder einschätzen lassen | athlete_level im User |
-
 
 ---
 
 ## 3. Ableitung der API-Endpunkte
 
-Nach der Bestimmung der Ressourcen wurden passende REST-Endpunkte definiert. Dabei wurde darauf geachtet, dass die Endpunkte möglichst ressourcenorientiert aufgebaut sind.
+Nach der Bestimmung der Ressourcen wurden passende REST-Endpunkte definiert. Dabei wurde darauf geachtet, dass die Endpunkte ressourcenorientiert aufgebaut sind und keine Verben in URLs enthalten. Komplexe Operationen, die sich nicht auf einfache CRUD-Operationen abbilden lassen, wurden als Controller-Ressourcen modelliert (POST auf ein Substantiv).
 
-## Benutzer und Authentifizierung
+### Root
 
-Aus der User Story
-
-> Als Benutzer möchte ich einen Account auf der Plattform erstellen und mich einloggen können
-
-wurden zunächst die Ressourcen für Benutzerverwaltung und Authentifizierung abgeleitet.
-
-Da im Projekt Google OAuth verwendet wird, erfolgt die Registrierung und Anmeldung nicht über klassische Benutzername-Passwort-Kombinationen, sondern über die Authentifizierung bei Google. Dadurch muss der Benutzer kein separates Passwort für die Plattform verwalten.
-
-Folgende Endpunkte wurden hierfür definiert:
-
-```yaml
-POST /auth/login
-GET /users
-GET /users/{userId}
-PATCH /users/{userId}
+```
+GET /
 ```
 
-`POST /auth/login` verarbeitet die erfolgreiche OAuth-Authentifizierung und liefert dem Benutzer ein Zugriffstoken für die weitere Nutzung der Plattform.
-
-Da Benutzerkonten automatisch beim ersten erfolgreichen Google-Login angelegt beziehungsweise synchronisiert werden, ist keine separate Registrierungsfunktion erforderlich.
-
-`GET /users/{userId}` ermöglicht das Abrufen der Benutzerdaten, während `PATCH /users/{userId}` zur Aktualisierung des Benutzerprofils verwendet wird.
-
-Zusätzlich wurde das Attribut `athlete_level` in das User-Schema aufgenommen. Dieses basiert auf der User Story, dass Benutzer ihr sportliches Niveau selbst festlegen oder anhand ihrer Strava-Daten automatisch einschätzen lassen können. Das Attribut dient später unter anderem zur Anpassung von Challenges und Spielschwierigkeiten.
-
+Der Einstiegspunkt der API gibt eine HAL-Ressource mit Links zu allen Hauptbereichen zurück und ermöglicht so die vollständige Discovery der API ohne Vorabkenntnisse der Endpunkte.
 
 ---
 
-## Strava-Anbindung und Aktivitäten
+### Benutzer und Authentifizierung
+
+Aus der User Story
+
+> Als Benutzer möchte ich mich über Google einloggen können
+
+wurden die Ressourcen für Authentifizierung und Benutzerverwaltung abgeleitet.
+
+Da im Projekt Google OAuth 2.0 mit PKCE-Flow verwendet wird, erfolgt die Anmeldung nicht über klassische Benutzername-Passwort-Kombinationen. Der Authorization Code wird vom Client an das Backend übermittelt, das ihn gegen Tokens austauscht.
+
+Folgende Endpunkte wurden hierfür definiert:
+
+```
+POST /auth/google/token
+POST /auth/refresh
+POST /auth/logout
+GET  /users/me
+DELETE /users/me
+```
+
+`POST /auth/google/token` verarbeitet den Google Authorization Code (inkl. PKCE Code Verifier) und liefert Access- und Refresh-Token sowie eine HAL-Ressource mit Links zu den nächsten möglichen Aktionen.
+
+`POST /auth/refresh` erneuert das Access-Token anhand eines gültigen Refresh-Tokens. Da Benutzerkonten automatisch beim ersten Login angelegt werden, ist keine separate Registrierung erforderlich.
+
+`GET /users/me` liefert das eigene Benutzerprofil. Der Endpunkt verwendet `/me` statt `/{id}`, da ein Benutzer ausschließlich auf das eigene Profil zugreifen kann – die ID ergibt sich aus dem JWT-Token.
+
+`DELETE /users/me` löscht den eigenen Account dauerhaft.
+
+Das Attribut `athlete_level` im User-Schema basiert auf der User Story, dass Benutzer ihr sportliches Niveau anhand ihrer Strava-Daten einschätzen lassen können. Es dient zur Anpassung von Challenges und Spielschwierigkeiten.
+
+---
+
+### Strava-Anbindung und Aktivitäten
 
 Aus den User Stories
 
-> Als Benutzer möchte ich meinen Strava-Account verknüpfen können  
+> Als Benutzer möchte ich meinen Strava-Account verknüpfen können
 > Als Benutzer möchte ich meine bisherigen Aktivitäten von Strava sehen können
 
 wurden folgende Endpunkte abgeleitet:
 
-yaml POST /strava_connect GET /activities 
+```
+GET    /integrations/strava/authorization
+GET    /integrations/strava/callback
+POST   /integrations/strava/synchronizations
+GET    /integrations/strava/status
+DELETE /integrations/strava
+GET    /activities
+GET    /activities/{id}
+```
 
-POST /strava_connect liefert die URL zur Verbindung mit Strava.
+`GET /integrations/strava/authorization` liefert die Autorisierungs-URL für den OAuth-Flow mit Strava. Der Endpunkt ist bewusst als Substantiv (`authorization` statt `authorize`) formuliert, da er eine Ressource (die URL) zurückgibt.
 
-GET /activities gibt die Aktivitäten zurück, die aus Strava gelesen werden.
+`GET /integrations/strava/callback` wird von Strava nach erfolgreicher Autorisierung aufgerufen und ist nicht für den direkten Client-Aufruf vorgesehen.
 
-Die Felder im Schema Activity orientieren sich an den für Challenges relevanten Strava-Daten:
+`POST /integrations/strava/synchronizations` ist eine Controller-Ressource, die einen asynchronen Sync-Job startet. POST ist bewusst gewählt, da die Operation nicht idempotent ist. Der Endpunkt gibt `202 Accepted` zurück, da der Sync im Hintergrund läuft.
 
-- moving_time
-- distance
-- athlete_count
-- start_date_local
-- total_elevation_gain
-- average_speed
-- max_speed
-- calories
+`DELETE /integrations/strava` trennt die Strava-Verbindung.
 
-Diese Daten können später genutzt werden, um Challenges zu prüfen, zum Beispiel „60 Minuten laufen“, „vor 6 Uhr starten“ oder „eine bestimmte Geschwindigkeit erreichen“.
+`GET /activities` liefert die synchronisierten Aktivitäten paginiert zurück. Die Felder im Schema `Activity` orientieren sich an den für Challenges relevanten Strava-Daten: `moving_time`, `distance`, `total_elevation_gain`, `average_speed`, `max_speed`, `average_cadence`, `average_heartrate`.
 
 ---
 
-## Charaktere, Klassen und Rassen
+### Charaktere, Klassen und Rassen
 
 Aus den User Stories
 
-> Als Benutzer möchte ich mindestens einen Charakter erstellen können  
-> Default Charakter mit möglichen Anpassungen
+> Als Benutzer möchte ich mindestens einen Charakter erstellen können
+> Als Benutzer möchte ich eine Rasse und Klasse auswählen können
 
 wurden folgende Endpunkte abgeleitet:
 
-yaml GET /races GET /classes POST /characters GET /characters GET /characters/{characterId} 
+```
+GET    /races
+GET    /classes
+GET    /characters
+POST   /characters
+GET    /characters/{id}
+PATCH  /characters/{id}
+DELETE /characters/{id}
+```
 
-GET /races und GET /classes liefern die verfügbaren Auswahlmöglichkeiten für die Charaktererstellung.
+`GET /races` und `GET /classes` liefern die verfügbaren Auswahlmöglichkeiten für die Charaktererstellung aus der D&D-API. Beide Endpunkte sind öffentlich und werden mit `Cache-Control: public, max-age=86400` für 24 Stunden gecacht, da sich die Daten nicht ändern.
 
-POST /characters erstellt einen neuen Charakter.
+`POST /characters` erstellt einen neuen Charakter und gibt `201 Created` mit `Location`-Header zurück.
 
-GET /characters liefert alle Charaktere des eingeloggten Benutzers.
+`PATCH /characters/{id}` aktualisiert einen Charakter. Wird `active: true` übergeben, wird dieser Charakter aktiviert und alle anderen des Benutzers deaktiviert – eine bewusste Designentscheidung, da immer genau ein Charakter aktiv sein muss.
 
-GET /characters/{characterId} liefert einen bestimmten Charakter, sofern dieser dem authentifizierten Benutzer gehört.
+Das HAL-Feld `_links.activate` ist ein konditionaler Link: er erscheint nur, wenn der Charakter inaktiv ist, und zeigt dem Client direkt welche Aktion möglich ist (HATEOAS Level 3).
 
-Das Schema Character enthält deshalb unter anderem:
-
-- name
-- race
-- class
-- roadmap_level
-- image
-- active
-
-Das Feld roadmap_level bildet den Fortschritt des Charakters innerhalb der Spielwelt ab.
-
----
-
-## Monster, Storyline und Kämpfe
-
-Aus der User Story
-
-> Als Benutzer möchte ich mit Aktivitäten, die auf Strava geloggt wurden, DnD-Mobs bekämpfen
-
-wurden folgende Endpunkte abgeleitet:
-
-yaml GET /monsters GET /monsters/{monsterId} GET /storyline GET /storyline/{battleId} POST /storyline/{battleId}/{challengeId} 
-
-GET /monsters und GET /monsters/{monsterId} liefern Monsterdaten aus dem DnD-Kontext.
-
-GET /storyline zeigt die Roadmap der Monsterkämpfe. Damit wird die User Story umgesetzt, dass der Benutzer sehen kann, was er bereits geschafft hat und was als Nächstes kommt.
-
-GET /storyline/{battleId} liefert die Challenges zu einem konkreten Monsterkampf.
-
-POST /storyline/{battleId}/{challengeId} markiert eine Challenge als abgeschlossen, sofern die Voraussetzungen erfüllt sind.
-
-Ein Battle besteht deshalb aus:
-
-- Beschreibung
-- Monster
-- mehreren Monster-Challenges
-- Gesamtdistanz
-- Fortschritt
-- Status, ob der Kampf abgeschlossen ist
+Das Schema `Character` enthält `name`, `race`, `class`, `sex`, `image`, `active` und `roadmap_level`. `roadmap_level` bildet den Fortschritt des Charakters innerhalb der Spielwelt ab.
 
 ---
 
-## Weekly Challenges
+### Monster
 
 Aus der User Story
 
-> Als Benutzer möchte ich Errungenschaften wie Weekly-Challenges erfüllen können
+> Als Benutzer möchte ich mit Aktivitäten DnD-Mobs bekämpfen
 
-wurde folgender Endpunkt abgeleitet:
+wurden folgende Endpunkte für Monsterdaten abgeleitet:
 
-yaml GET /weekly_challenges 
+```
+GET /monsters
+GET /monsters/{monsterId}
+```
 
-Dieser Endpunkt liefert die aktuellen Wochenaufgaben. Diese können zum Beispiel auf Distanz, Zeit, Kalorien, Höhenmetern oder Geschwindigkeit basieren.
+Beide Endpunkte sind öffentlich und werden mit `Cache-Control: public, max-age=86400` gecacht. Da die Daten aus der externen D&D-API stammen, wird `503 Service Unavailable` als möglicher Fehlerfall dokumentiert.
 
-Das bereits vorhandene Schema Challenge wird dafür wiederverwendet, weil Weekly Challenges und Monster Challenges fachlich ähnlich aufgebaut sind.
+---
+
+### Roadmap, Battles und Challenges
+
+Aus den User Stories
+
+> Als Benutzer möchte ich mit Aktivitäten DnD-Mobs bekämpfen
+> Als Benutzer möchte ich sehen, was als Nächstes kommt und was ich bereits geschafft habe
+
+wurden die zentralen Spielmechanik-Endpunkte abgeleitet:
+
+```
+GET  /roadmaps/{id}
+GET  /battles/{id}
+GET  /battles/{id}/challenges
+POST /battles/{id}/finish
+GET  /challenges/{id}
+GET  /challenges/{id}/status
+POST /challenges/{id}/finish
+```
+
+`GET /roadmaps/{id}` liefert die vollständige Roadmap eines Charakters inklusive aller Battles und Challenges – entspricht der User Story „was habe ich geschafft, was kommt als Nächstes".
+
+`GET /battles/{id}/challenges` ist eine Sub-Ressource des Battles und liefert die zugehörigen Challenges als HAL-Collection mit `_embedded.challenges`.
+
+`POST /battles/{id}/finish` und `POST /challenges/{id}/finish` sind **Controller-Ressourcen**: Sie kapseln komplexe Operationen (Prüfung von Abschlussbedingungen, Vergabe von Fortschritt, Erstellung des nächsten Battles), die sich nicht auf einfache CRUD-Operationen abbilden lassen. POST ist bewusst gewählt, da die Operationen nicht idempotent sind. Beide geben `200 OK` zurück, da keine neue Ressource erstellt wird.
+
+`GET /challenges/{id}/status` prüft, ob der Benutzer eine passende Strava-Aktivität für die Challenge hat. Der konditionaler `_links.finish`-Link erscheint nur wenn `canFinish: true` – ein zentrales HATEOAS-Beispiel.
+
+Ein Battle besteht aus: Beschreibung, Monster-Referenz, Challenges, Gesamtdistanz, aktuellem Fortschritt und Abschlussstatus. Der `_links.finish`-Link am Battle erscheint ebenfalls konditional – nur wenn alle Abschlussbedingungen erfüllt sind.
 
 ---
 
 ## 4. Ableitung der Schemas
 
-Die Schemas im Bereich components/schemas wurden aus den Daten abgeleitet, die Frontend, Backend und externe APIs benötigen.
+Die Schemas wurden aus den Daten abgeleitet, die Frontend, Backend und externe APIs benötigen. Alle Ressourcen-Schemas enthalten ein `_links`-Objekt mit HAL-konformen Links gemäß RMM Level 3. Collections enthalten zusätzlich `_embedded` mit den enthaltenen Ressourcen.
 
-Beispiele:
-
-- User enthält Benutzerdaten und das sportliche Niveau
-- Activity enthält relevante Strava-Aktivitätsdaten
-- Character enthält Spielfigur, Klasse, Rasse und Fortschritt
-- Monster enthält DnD-Monsterdaten
-- Challenge enthält Aufgabenbeschreibung, Kategorie, Fortschritt und Abschlussstatus
-- Battle verbindet Monster und Challenges zu einem Kampf
-- ErrorResponse vereinheitlicht Fehlermeldungen
+| Schema | Zweck |
+|---|---|
+| `LoginResource` | Access-Token, Refresh-Token, User-Daten und HAL-Links zu Folgeaktionen |
+| `User` | Benutzerdaten inkl. `athlete_level` |
+| `Character` / `CharacterCollection` | Spielfigur mit HAL-Links inkl. konditionaler Links |
+| `Activity` / `ActivityCollection` | Strava-Aktivitätsdaten paginiert |
+| `Battle` / `BattleResource` | Kampfdaten mit konditionalen Links |
+| `Challenge` / `ChallengeResource` | Aufgabe mit Status und konditionalen Links |
+| `ChallengeStatusResource` | Prüfergebnis ob Challenge abschließbar ist |
+| `RoadmapResource` | Vollständige Roadmap eines Charakters |
+| `MonsterCollection` / `MonsterResource` | D&D-Monsterdaten |
+| `RaceCollection` / `ClassCollection` | D&D-Rassen und -Klassen als HAL-Collections |
+| `StravaAuthorizationResource` | Autorisierungs-URL mit HAL-Links |
+| `StravaStatusResource` | Verbindungsstatus mit konditionalen Links |
+| `ProblemDetails` | Einheitliches Fehlerformat nach RFC 9457 |
+| `HalLink` | Wiederverwendbares HAL-Link-Schema |
 
 ---
 
 ## 5. Fehlerfälle und externe APIs
 
-Für die Strava-Anbindung wurden eigene Fehlerantworten definiert, beispielsweise wenn die Verbindung zur Strava API fehlschlägt, eine Zeitüberschreitung auftritt oder ein Benutzerkonto bereits mit Strava verknüpft ist.
+Alle Fehlerantworten folgen **RFC 9457** (`application/problem+json`) mit den Pflichtfeldern `title` und `status` sowie den optionalen Feldern `detail` und `instance`. Sie sind zentral unter `components/responses` abgelegt und werden per `$ref` wiederverwendet.
 
-```yaml
+Für externe APIs (Strava, D&D API) wird `503 Service Unavailable` zurückgegeben wenn der externe Dienst nicht erreichbar ist. Für Strava-spezifische Fehler (fehlende Verbindung beim Sync-Versuch) wird `424 Failed Dependency` verwendet.
 
-502 StravaApiError
+Bei user-owned Ressourcen (Characters, Battles, Challenges, Roadmaps, Activities) wird bewusst `404 Not Found` statt `403 Forbidden` zurückgegeben, wenn ein Benutzer auf eine fremde Ressource zugreift. Dies verhindert Information Leakage – der Client erfährt nicht, ob eine Ressource existiert, auf die er keinen Zugriff hat.
 
-504 StravaApiTimeout
+Übersicht der verwendeten Statuscodes:
 
-409 StravaAlreadyConnected
-
-422 StravaUserDataIncomplete
-
-```
-
-Für die DnD API wurden ebenfalls spezielle Fehlerfälle vorgesehen:
-
-```yaml
-
-502 DnDApiError
-
-504 DnDApiTimeout
-
-```
-
-Allgemeine HTTP-Fehler:
-
-```yaml
-
-401 Unauthorized
-
-403 Forbidden
-
-404 Not Found
-
-422 ValidationError
-
-500 InternalServerError
-
-```
-
-Alle Fehlerantworten wurden im Bereich `components/responses` zentral abgelegt und können von mehreren Endpunkten wiederverwendet werden.
+| Code | Bedeutung | Verwendung |
+|---|---|---|
+| 200 | OK | Erfolgreiche GET, PATCH, POST (Controller-Ressourcen) |
+| 201 | Created | POST /characters, POST /auth/refresh |
+| 202 | Accepted | POST /integrations/strava/synchronizations (async) |
+| 204 | No Content | DELETE-Operationen, POST /auth/logout |
+| 302 | Found | Strava OAuth-Callback Redirect |
+| 400 | Bad Request | Validierungsfehler (ValidationPipe), ungültige Query-Parameter |
+| 401 | Unauthorized | Fehlende oder ungültige Authentifizierung |
+| 403 | Forbidden | DevOnly-Endpunkte in Produktionsumgebung |
+| 404 | Not Found | Ressource nicht gefunden oder kein Zugriff (Information Leakage Prevention) |
+| 409 | Conflict | Ressource bereits in finalem Zustand (Battle/Challenge bereits abgeschlossen) |
+| 424 | Failed Dependency | Strava-Sync ohne aktive Verbindung |
+| 500 | Internal Server Error | Unerwartete Serverfehler |
+| 503 | Service Unavailable | Externe API (Strava, D&D) nicht erreichbar |
 
 ---
 
 ## 6. Zusammenfassung
 
-Die OpenAPI-YAML wurde aus den User Stories und Projektüberlegungen abgeleitet. Zuerst wurden aus den Anforderungen die zentralen fachlichen Ressourcen bestimmt. Danach wurden passende REST-Endpunkte definiert. Anschließend wurden die benötigten Datenstrukturen als Schemas modelliert.
+Die OpenAPI-YAML wurde aus den User Stories und Projektüberlegungen abgeleitet. Zuerst wurden die zentralen fachlichen Ressourcen bestimmt, dann passende REST-Endpunkte definiert und anschließend die benötigten Datenstrukturen als Schemas modelliert.
 
-Die YAML bildet damit die wichtigsten Funktionen der Plattform ab:
-
-- Registrierung und Login
-- Strava-Verbindung
-- Anzeige von Aktivitäten
-- Charaktererstellung
-- DnD-Klassen, Rassen und Monster
-- Storyline mit Monsterkämpfen
-- Challenges und Weekly Challenges
-- Fortschritt durch reale Fitnessdaten
+Die API implementiert RMM Level 3: alle Ressourcen haben eigene URLs, HTTP-Methoden und Statuscodes werden korrekt eingesetzt, und alle Antworten enthalten HAL-konforme `_links` mit konditionalen Links zur Laufzeitsteuerung des Clients. Collections verwenden `_embedded` gemäß HAL-Spezifikation. Öffentliche, statische Ressourcen (Monsters, Races, Classes) werden mit zeitbasiertem HTTP-Caching (`Cache-Control: public, max-age=86400`) ausgeliefert.
