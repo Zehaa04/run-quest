@@ -30,18 +30,26 @@ services:
       FRONTEND_URL: http://localhost:5173
     ports:
       - "3000:3000"
+    volumes:
+      - ./server:/app
+      - /app/node_modules
     depends_on:
       - db
 
   frontend:
     build:
       context: ./frontend
-      args:
-        VITE_API_URL: http://localhost:3000
+      dockerfile: Dockerfile.dev
     container_name: react_frontend
     restart: always
+    environment:
+      - VITE_API_URL=http://localhost:3000
+      - CHOKIDAR_USEPOLLING=true
     ports:
-      - "5173:80"
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       - backend
 

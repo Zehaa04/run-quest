@@ -70,18 +70,18 @@ paths:
   # AUTH
   # ─────────────────────────────────────────────
 
-  /auth/google/token:
+  /auth/token:
     post:
-      tags: [Auth]
-      summary: Login via Google OAuth 2.0 (PKCE)
-      description: Tauscht einen Google Authorization Code gegen Access- und Refresh-Token.
-      operationId: googleToken
+      tags: [ Auth ]
+      summary: Login via OAuth 2.0 (PKCE)
+      description: Tauscht einen Authorization Code gegen Access- und Refresh-Token. Der OAuth-Provider wird im Request-Body übergeben.
+      operationId: token
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GoogleTokenRequest"
+              $ref: "#/components/schemas/TokenRequest"
       responses:
         "200":
           description: Login erfolgreich
@@ -1101,22 +1101,23 @@ components:
 
     # ── Auth ──────────────────────────────────────
 
-    GoogleTokenRequest:
+    TokenRequest:
       type: object
       required:
+        - provider
         - code
         - code_verifier
         - redirect_uri
       properties:
+        provider:
+          type: string
+          enum: [ google ]
         code:
           type: string
-          description: Authorization Code von Google
         code_verifier:
           type: string
-          description: PKCE Code Verifier
         redirect_uri:
           type: string
-          description: Redirect URI (muss mit registrierter URI übereinstimmen)
 
     LoginResource:
       type: object

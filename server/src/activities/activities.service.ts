@@ -31,7 +31,7 @@ export class ActivitiesService {
     });
 
     return {
-      data: data.map((activity) => this.toActivityResponse(activity)),
+      data: data,
       total,
       page: safePage,
       limit: safeLimit,
@@ -47,7 +47,7 @@ export class ActivitiesService {
       throw new NotFoundException(`Activity #${id} not found`);
     }
 
-    return this.toActivityResponse(activity);
+    return activity;
   }
 
   async updateAthleteLevel(userId: number) {
@@ -201,12 +201,5 @@ export class ActivitiesService {
     }
 
     return await this.activityRepository.save(seededActivities);
-  }
-
-  private toActivityResponse(activity: Activity): ActivityResponse {
-    return {
-      ...activity,
-      distance: Math.round(((Number(activity.distance) || 0) / 1000) * 100) / 100,
-    };
   }
 }

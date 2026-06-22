@@ -72,7 +72,7 @@ export default function Profile() {
   const totalDistance = finishedChallenges.reduce(
     (sum, challenge) => sum + getFinishedChallengeValue(challenge, "distance"),
     0
-  ) / 1000;
+  );
 
   const totalElevationGain = finishedChallenges.reduce(
     (sum, challenge) => sum + getFinishedChallengeValue(challenge, "total_elevation_gain"),
@@ -300,8 +300,8 @@ function getFinishedChallengeValue(challenge, field) {
   return Number(challenge.used_activity_value ?? challenge[field]) || 0;
 }
 
-function formatDistance(kilometers) {
-  return (Number(kilometers) || 0).toFixed(1);
+function formatDistance(meters) {
+  return ((Number(meters) || 0) / 1000).toFixed(2);
 }
 
 function formatMovingTime(seconds) {

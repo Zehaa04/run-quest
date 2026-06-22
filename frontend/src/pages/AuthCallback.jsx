@@ -41,10 +41,11 @@ export default function AuthCallback() {
             }
 
             try {
-                const res = await fetch(`${API_URL}/auth/google/token`, {
+                const res = await fetch(`${API_URL}/auth/token`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
+                        provider: 'google',
                         code,
                         code_verifier: storedVerifier,
                         redirect_uri: REDIRECT_URI,

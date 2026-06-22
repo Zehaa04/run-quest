@@ -11,12 +11,12 @@ export class AuthController {
         private authService: AuthService,
     ) {}
 
-    @Post('google/token')
+    @Post('token')
     @HttpCode(200)
     async googleToken(@Body() dto: GoogleTokenDto) {
         const login = await this.authService.loginWithGoogle(dto);
 
-        return this.toLoginResource(login, '/auth/google/token');
+        return this.toLoginResource(login, '/auth/token');
     }
 
     @Post('refresh')

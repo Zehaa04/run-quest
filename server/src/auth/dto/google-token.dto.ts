@@ -1,6 +1,10 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import {IsString, IsNotEmpty, IsIn} from 'class-validator';
 
 export class GoogleTokenDto {
+    @IsString()
+    @IsIn(['google'])
+    provider: string;
+
     @IsString()
     @IsNotEmpty()
     code!: string;
