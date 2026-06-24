@@ -146,7 +146,7 @@ export class ChallengesService {
     return activities.find((a) => {
       const activityDate = new Date(a.start_date_local);
       const challengeDate = new Date(challenge.created_at);
-      return activityDate > challengeDate && this.satisfiesChallenge(a, challenge);
+      return activityDate >= challengeDate && this.satisfiesChallenge(a, challenge);
     }) ?? null;
   }
 
