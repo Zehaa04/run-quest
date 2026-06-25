@@ -3,7 +3,6 @@ import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { toResource } from 'src/common/hypermedia';
 import { MonstersService } from './monsters.service';
 import { GetMonstersQueryDto } from './dto/get-monsters-query.dto';
-import { Response } from 'express';
 import sharp from "sharp";
 
 @Controller('monsters')
@@ -13,7 +12,7 @@ export class MonstersController {
 
     @Get() // GET /monsters?page=1&limit=20
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'public, max-age=86400')
+    @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getMonsters(@Query() query: GetMonstersQueryDto) {
         const { page = 1, limit = 20 } = query;
         const pagedData = await this.monstersService.getMonsters(page, limit);
@@ -39,7 +38,7 @@ export class MonstersController {
 
     @Get(':monsterId') // GET /monsters/:monsterId
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'public, max-age=86400')
+    @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getMonsterById(@Param('monsterId') monsterId: string) {
         const monster = await this.monstersService.getMonsterById(monsterId);
 
@@ -53,7 +52,7 @@ export class MonstersController {
     // monsters.controller.ts
     @Get(':monsterId/image')
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'public, max-age=86400')
+    @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getMonsterImage(@Param('monsterId') monsterId: string, @Res() res) {
         const imageUrl = `https://www.dnd5eapi.co/api/images/monsters/${monsterId}.png`;
         const response = await fetch(imageUrl);

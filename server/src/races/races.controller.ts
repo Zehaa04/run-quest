@@ -10,7 +10,7 @@ export class RacesController {
 
     @Get() // GET /races
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'public, max-age=86400')
+    @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getRaces() {
         const races = await this.racesService.getRaces();
 

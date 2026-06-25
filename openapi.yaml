@@ -30,7 +30,7 @@ tags:
   - name: Characters
     description: Spielcharaktere
   - name: Activities
-    description: Strava-Aktivitäten
+    description: Synchronisierte Aktivitäten von Provider
   - name: Battles
     description: Kämpfe im RPG-Spielablauf
   - name: Challenges
@@ -43,8 +43,8 @@ tags:
     description: Rassen aus der D&D-API (öffentlich, gecacht)
   - name: Classes
     description: Klassen aus der D&D-API (öffentlich, gecacht)
-  - name: Strava
-    description: Strava-Integration (OAuth, Sync, Status)
+  - name: Integrations
+    description: Externe Aktivitäts-Integrations (OAuth, Sync, Status)
 
 paths:
 
@@ -383,7 +383,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Strava-Aktivitäts-ID (bigint als String)
+          description: Aktivitäts-ID (bigint als String)
       responses:
         "200":
           description: Aktivitäts-Ressource
@@ -794,15 +794,15 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
 
   # ─────────────────────────────────────────────
-  # STRAVA
+  # Activity Integration
   # ─────────────────────────────────────────────
 
-  /integrations/strava/authorization:
+  /integrations/authorization:
     get:
-      tags: [Strava]
-      summary: Strava-Autorisierungs-URL abrufen
-      description: Gibt die URL zurück, zu der der Benutzer weitergeleitet werden muss, um Strava zu verbinden.
-      operationId: getStravaAuthorization
+      tags: [Integrations]
+      summary: Autorisierungs-URL abrufen
+      description: Gibt die URL zurück, zu der der Benutzer weitergeleitet werden muss, um Aktivitäts-Integratoin zu verbinden.
+      operationId: getAuthorizationUrl
       security:
         - BearerAuth: []
       responses:
@@ -811,7 +811,7 @@ paths:
           content:
             application/hal+json:
               schema:
-                $ref: "#/components/schemas/StravaAuthorizationResource"
+                $ref: "#/components/schemas/AuthorizationResource"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "500":
@@ -819,15 +819,15 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /integrations/strava/callback:
+  /integrations/callback:
     get:
-      tags: [Strava]
-      summary: Strava OAuth-Callback
+      tags: [Integrations]
+      summary: Activity Provider OAuth-Callback
       description: |
-        Wird von Strava nach erfolgreicher Autorisierung aufgerufen.
+        Wird von Aktivitäten Provider nach erfolgreicher Autorisierung aufgerufen.
         Tauscht den Authorization Code gegen Tokens und leitet zum Frontend weiter.
         Dieser Endpunkt ist nicht für direkten Client-Aufruf vorgesehen.
-      operationId: stravaCallback
+      operationId: integrationCallback
       parameters:
         - name: code
           in: query
@@ -842,17 +842,17 @@ paths:
           description: User-ID als State-Parameter
       responses:
         "302":
-          description: Weiterleitung zum Frontend (`/profile?strava=connected` oder `/profile?strava=error`)
+          description: Weiterleitung zum Frontend (`/profile?integration_response=connected` oder `/profile?integration_response=error`)
 
-  /integrations/strava/synchronizations:
+  /integrations/synchronizations:
     post:
-      tags: [Strava]
-      summary: Strava-Aktivitäten synchronisieren (Controller-Ressource)
+      tags: [Integrations]
+      summary: Aktivitäten synchronisieren (Controller-Ressource)
       description: |
-        **Controller-Ressource**: Startet einen asynchronen Sync-Job für Strava-Aktivitäten.
+        **Controller-Ressource**: Startet einen asynchronen Sync-Job für Provider Aktivitäten.
         Der Sync läuft im Hintergrund. Status kann über `/activities` verfolgt werden.
         Gibt 202 Accepted zurück, da die Operation asynchron verarbeitet wird.
-      operationId: triggerStravaSync
+      operationId: triggerSync
       security:
         - BearerAuth: []
       responses:
@@ -861,11 +861,11 @@ paths:
           content:
             application/hal+json:
               schema:
-                $ref: "#/components/schemas/StravaSyncResource"
+                $ref: "#/components/schemas/IntegrationSyncResource"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "424":
-          description: Keine Strava-Verbindung vorhanden
+          description: Keine Activity-Provider-Verbindung vorhanden
           content:
             application/problem+json:
               schema:
@@ -875,11 +875,11 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /integrations/strava/status:
+  /integrations/status:
     get:
-      tags: [Strava]
-      summary: Strava-Verbindungsstatus abrufen
-      operationId: getStravaStatus
+      tags: [Integrations]
+      summary: Activity-Provider-Verbindungsstatus abrufen
+      operationId: getActivityProviderStatus
       security:
         - BearerAuth: []
       responses:
@@ -888,22 +888,22 @@ paths:
           content:
             application/hal+json:
               schema:
-                $ref: "#/components/schemas/StravaStatusResource"
+                $ref: "#/components/schemas/IntegrationStatusResource"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /integrations/strava:
+  /integrations:
     delete:
-      tags: [Strava]
-      summary: Strava-Verbindung trennen
-      operationId: disconnectStrava
+      tags: [Integrations]
+      summary: Integration trennen
+      operationId: disconnectIntegration
       security:
         - BearerAuth: []
       responses:
         "204":
-          description: Verbindung erfolgreich getrennt
+          description: Integration erfolgreich getrennt
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -924,7 +924,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: JWT Access-Token aus `/auth/google/token` oder `/auth/refresh`
+      description: JWT Access-Token aus `/auth/token` oder `/auth/refresh`
     RefreshToken:
       type: http
       scheme: bearer
@@ -1039,7 +1039,7 @@ components:
             instance: "/characters"
 
     ServiceUnavailable:
-      description: Externer Dienst nicht erreichbar (z.B. Strava API)
+      description: Externer Dienst nicht erreichbar
       content:
         application/problem+json:
           schema:
@@ -1047,8 +1047,8 @@ components:
           example:
             title: SERVICE UNAVAILABLE
             status: 503
-            detail: "Strava API is currently unavailable"
-            instance: "/integrations/strava/synchronizations"
+            detail: "External API is currently unavailable"
+            instance: "/integrations/synchronizations"
 
   # ── Schemas ───────────────────────────────────────
 
@@ -1145,7 +1145,7 @@ components:
               $ref: "#/components/schemas/HalLink"
             activities:
               $ref: "#/components/schemas/HalLink"
-            strava:
+            integrations:
               $ref: "#/components/schemas/HalLink"
 
     # ── Users ─────────────────────────────────────
@@ -1166,11 +1166,11 @@ components:
           nullable: true
         picture:
           type: string
-          nullable: true
+          nullable: truestrava_id
         athlete_level:
           type: integer
           nullable: true
-        strava_id:
+        activity_pro:
           type: integer
           nullable: true
         created_at:
@@ -1194,7 +1194,7 @@ components:
                   $ref: "#/components/schemas/HalLink"
                 activities:
                   $ref: "#/components/schemas/HalLink"
-                stravaStatus:
+                integrationStatus:
                   $ref: "#/components/schemas/HalLink"
 
     # ── Characters ────────────────────────────────
@@ -1323,7 +1323,7 @@ components:
       properties:
         id:
           type: string
-          description: Strava-Aktivitäts-ID (bigint als String)
+          description: Aktivitäts-ID (bigint als String)
         name:
           type: string
         distance:
@@ -1398,7 +1398,7 @@ components:
               $ref: "#/components/schemas/HalLink"
             prev:
               $ref: "#/components/schemas/HalLink"
-            stravaSync:
+            sync:
               $ref: "#/components/schemas/HalLink"
 
     # ── Battles ───────────────────────────────────
@@ -1730,14 +1730,14 @@ components:
             self:
               $ref: "#/components/schemas/HalLink"
 
-    # ── Strava ────────────────────────────────────
+    # ── Integrations ────────────────────────────────────
 
-    StravaAuthorizationResource:
+    AuthorizationResource:
       type: object
       properties:
         authorizationUrl:
           type: string
-          description: Strava OAuth-URL, zu der der Benutzer weitergeleitet werden soll
+          description: Integration OAuth-URL, zu der der Benutzer weitergeleitet werden soll
         _links:
           type: object
           properties:
@@ -1748,7 +1748,7 @@ components:
             callback:
               $ref: "#/components/schemas/HalLink"
 
-    StravaStatusResource:
+    IntegrationStatusResource:
       type: object
       properties:
         connected:
@@ -1769,7 +1769,7 @@ components:
               description: Nur vorhanden wenn verbunden
               $ref: "#/components/schemas/HalLink"
 
-    StravaSyncResource:
+    IntegrationSyncResource:
       type: object
       properties:
         message:

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { apiFetch, apiFetchJson } from "../utils/api";
+import {apiFetch, apiFetchJson, publicFetch} from "../utils/api";
 
 const characterImageModules = import.meta.glob("../assets/characters/*.png", {
   eager: true,
@@ -29,8 +29,8 @@ export default function CharacterDetail() {
 
   useEffect(() => {
     Promise.all([
-      apiFetchJson("/races"),
-      apiFetchJson("/classes"),
+      publicFetch("/races"),
+      publicFetch("/classes"),
     ])
         .then(([raceData, classData]) => {
           setRaces(raceData._embedded?.races ?? []);

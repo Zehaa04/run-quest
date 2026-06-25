@@ -64,14 +64,14 @@ Da im Projekt Google OAuth 2.0 mit PKCE-Flow verwendet wird, erfolgt die Anmeldu
 Folgende Endpunkte wurden hierfür definiert:
 
 ```
-POST /auth/google/token
+POST /auth/token
 POST /auth/refresh
 POST /auth/logout
 GET  /users/me
 DELETE /users/me
 ```
 
-`POST /auth/google/token` verarbeitet den Google Authorization Code (inkl. PKCE Code Verifier) und liefert Access- und Refresh-Token sowie eine HAL-Ressource mit Links zu den nächsten möglichen Aktionen.
+`POST /auth/token` verarbeitet den Google Authorization Code (inkl. PKCE Code Verifier) und liefert Access- und Refresh-Token sowie eine HAL-Ressource mit Links zu den nächsten möglichen Aktionen.
 
 `POST /auth/refresh` erneuert das Access-Token anhand eines gültigen Refresh-Tokens. Da Benutzerkonten automatisch beim ersten Login angelegt werden, ist keine separate Registrierung erforderlich.
 
@@ -93,22 +93,22 @@ Aus den User Stories
 wurden folgende Endpunkte abgeleitet:
 
 ```
-GET    /integrations/strava/authorization
-GET    /integrations/strava/callback
-POST   /integrations/strava/synchronizations
-GET    /integrations/strava/status
-DELETE /integrations/strava
+GET    /integrations/authorization
+GET    /integrations/callback
+POST   /integrations/synchronizations
+GET    /integrations/status
+DELETE /integrations
 GET    /activities
 GET    /activities/{id}
 ```
 
-`GET /integrations/strava/authorization` liefert die Autorisierungs-URL für den OAuth-Flow mit Strava. Der Endpunkt ist bewusst als Substantiv (`authorization` statt `authorize`) formuliert, da er eine Ressource (die URL) zurückgibt.
+`GET /integrations/authorization` liefert die Autorisierungs-URL für den OAuth-Flow mit Strava. Der Endpunkt ist bewusst als Substantiv (`authorization` statt `authorize`) formuliert, da er eine Ressource (die URL) zurückgibt.
 
-`GET /integrations/strava/callback` wird von Strava nach erfolgreicher Autorisierung aufgerufen und ist nicht für den direkten Client-Aufruf vorgesehen.
+`GET /integrations/callback` wird von Strava nach erfolgreicher Autorisierung aufgerufen und ist nicht für den direkten Client-Aufruf vorgesehen.
 
-`POST /integrations/strava/synchronizations` ist eine Controller-Ressource, die einen asynchronen Sync-Job startet. POST ist bewusst gewählt, da die Operation nicht idempotent ist. Der Endpunkt gibt `202 Accepted` zurück, da der Sync im Hintergrund läuft.
+`POST /integrations/stra/synchronizations` ist eine Controller-Ressource, die einen asynchronen Sync-Job startet. POST ist bewusst gewählt, da die Operation nicht idempotent ist. Der Endpunkt gibt `202 Accepted` zurück, da der Sync im Hintergrund läuft.
 
-`DELETE /integrations/strava` trennt die Strava-Verbindung.
+`DELETE /integrations` trennt die Strava-Verbindung.
 
 `GET /activities` liefert die synchronisierten Aktivitäten paginiert zurück. Die Felder im Schema `Activity` orientieren sich an den für Challenges relevanten Strava-Daten: `moving_time`, `distance`, `total_elevation_gain`, `average_speed`, `max_speed`, `average_cadence`, `average_heartrate`.
 
@@ -230,7 +230,7 @@ Bei user-owned Ressourcen (Characters, Battles, Challenges, Roadmaps, Activities
 |---|---|---|
 | 200 | OK | Erfolgreiche GET, PATCH, POST (Controller-Ressourcen) |
 | 201 | Created | POST /characters, POST /auth/refresh |
-| 202 | Accepted | POST /integrations/strava/synchronizations (async) |
+| 202 | Accepted | POST /integrations/synchronizations (async) |
 | 204 | No Content | DELETE-Operationen, POST /auth/logout |
 | 302 | Found | Strava OAuth-Callback Redirect |
 | 400 | Bad Request | Validierungsfehler (ValidationPipe), ungültige Query-Parameter |

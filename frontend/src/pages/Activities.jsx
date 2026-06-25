@@ -32,7 +32,7 @@ export default function Activities() {
     }
 
     function fetchStravaStatus() {
-        return apiFetchJson("/integrations/strava/status")
+        return apiFetchJson("/integrations/status")
             .then((data) => {
                 setStravaConnected(Boolean(data.connected));
                 setStravaConnectUrl(data.connectUrl || "");
@@ -55,7 +55,7 @@ export default function Activities() {
         setError("");
 
         try {
-            const res = await apiFetch("/integrations/strava/synchronizations", {
+            const res = await apiFetch("/integrations/synchronizations", {
                 method: "POST",
             });
 
