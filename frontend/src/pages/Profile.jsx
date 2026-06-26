@@ -20,6 +20,7 @@ export default function Profile() {
   const [stravaConnected, setStravaConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [integrationStatus, setIntegrationStatus] = useState(null);
 
   useEffect(() => {
     async function loadProfile() {
@@ -27,7 +28,7 @@ export default function Profile() {
         const [userData, characterData, stravaStatus] = await Promise.all([
           apiFetchJson("/users/me"),
           apiFetchJson("/characters"),
-          apiFetchJson("/integrations/strava/status"),
+          apiFetchJson("/integrations/status"),
         ]);
 
         const characters = characterData._embedded?.characters ?? [];
@@ -44,6 +45,12 @@ export default function Profile() {
         setStoryline(battles);
         setStravaConnected(Boolean(stravaStatus.connected));
         setStravaUrl(stravaStatus.connectUrl || "");
+
+        const params = new URLSearchParams(window.location.search);
+        const response = params.get("integration_response");
+        if (response === "connected") setIntegrationStatus("connected");
+        if (response === "error") setIntegrationStatus("error");
+        if (response) window.history.replaceState({}, "", window.location.pathname);
       } catch (error) {
         console.error(error);
         setError("Profildaten konnten nicht geladen werden.");
@@ -84,7 +91,7 @@ export default function Profile() {
 
   async function handleDisconnectStrava() {
     try {
-      const response = await apiFetch("/integrations/strava", {
+      const response = await apiFetch("/integrations", {
         method: "DELETE",
       });
 
@@ -92,7 +99,7 @@ export default function Profile() {
         throw new Error("Strava konnte nicht getrennt werden");
       }
 
-      const stravaStatus = await apiFetchJson("/integrations/strava/status");
+      const stravaStatus = await apiFetchJson("/integrations/status");
 
       setStravaConnected(Boolean(stravaStatus.connected));
       setStravaUrl(stravaStatus.connectUrl || "");
@@ -139,6 +146,13 @@ export default function Profile() {
 
           {loading && <p className="text-gray-400">Loading profile...</p>}
           {error && <p className="text-red-400 mb-6">{error}</p>}
+          {integrationStatus && (
+              <p className={`mb-6 ${integrationStatus === "connected" ? "text-green-400" : "text-red-400"}`}>
+                {integrationStatus === "connected"
+                    ? "Strava successfully connected!"
+                    : "Strava connection failed. Please try again."}
+              </p>
+          )}
 
           <div className="grid lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">

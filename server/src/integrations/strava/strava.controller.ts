@@ -9,7 +9,7 @@ import {
   Post,
   Delete,
   HttpCode,
-  Res, HttpStatus, HttpException
+  Res, HttpStatus, HttpException, Header
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StravaService } from './strava.service';
@@ -19,7 +19,7 @@ import { BattlesService } from 'src/battles/battles.service';
 import { CharactersService } from 'src/characters/characters.service';
 import { toResource } from 'src/common/hypermedia';
 
-@Controller('integrations/strava')
+@Controller('integrations')
 export class StravaController {
   constructor(
       private readonly activityService: ActivitiesService,
@@ -30,6 +30,7 @@ export class StravaController {
 
   @Get('authorization')
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async login(@Req() req: Request) {
     const userId = (req.user as any)?.id;
     if (!userId) {
@@ -42,14 +43,15 @@ export class StravaController {
         authorizationUrl: authUrl,
       },
       {
-        self: '/integrations/strava/authorization',
+        self: '/integrations/authorization',
         authorizationUrl: authUrl,
-        callback: '/integrations/strava/callback',
+        callback: '/integrations/callback',
       },
     );
   }
 
   @Get('callback')
+  @Header('Cache-Control', 'no-store')
   async callback(
       @Query('code') code: string,
       @Query('state') state: string,
@@ -66,10 +68,10 @@ export class StravaController {
 
       await this.stravaService.exchangeCodeForTokens(code, userId);
 
-      return res.redirect(`${frontendUrl}/profile?strava=connected`);
+      return res.redirect(`${frontendUrl}/profile?integration_response=connected`);
     } catch (error) {
       console.error('Strava OAuth error:', error);
-      return res.redirect(`${frontendUrl}/profile?strava=error`);
+      return res.redirect(`${frontendUrl}/profile?integration_response=error`);
     }
   }
 
@@ -101,7 +103,7 @@ export class StravaController {
     return toResource(
       { message: 'Sync started. Check activities list later.' },
       {
-        self: { href: '/integrations/strava/synchronizations', method: 'POST' },
+        self: { href: '/integrations/synchronizations', method: 'POST' },
         activities: '/activities',
         character: activeCharacter ? '/characters/' + activeCharacter.id : '/characters',
       },
@@ -116,6 +118,7 @@ export class StravaController {
 
   @Get('status')
   @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
   async getStatus(@Req() req: Request) {
     const userId = (req.user as any)?.id;
     if (!userId) throw new UnauthorizedException('User not authenticated');
@@ -123,9 +126,9 @@ export class StravaController {
     const status = await this.stravaService.checkConnection(userId);
 
     return toResource(status, {
-      self: '/integrations/strava/status',
-      authorize: !status.connected ? { href: '/integrations/strava/authorization', method: 'GET' } : undefined,
-      disconnect: status.connected ? { href: '/integrations/strava', method: 'DELETE' } : undefined,
+      self: '/integrations/status',
+      authorize: !status.connected ? { href: '/integrations/authorization', method: 'GET' } : undefined,
+      disconnect: status.connected ? { href: '/integrations', method: 'DELETE' } : undefined,
     });
   }
 

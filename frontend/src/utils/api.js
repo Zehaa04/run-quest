@@ -110,3 +110,24 @@ export async function apiFetchJson(path, options = {}) {
 
     return res.json();
 }
+
+/**
+ * verwaltung+prüfung etags
+ */
+const etagCache = new Map();
+export async function publicFetch(path) {
+    const url = `${API_URL}${path}`;
+    const cached = etagCache.get(url);
+
+    const headers = {};
+    if (cached) headers['If-None-Match'] = cached.etag;
+
+    const res = await fetch(url, { headers });
+
+    if (res.status === 304 && cached) return cached.data;
+
+    const data = await res.json();
+    const etag = res.headers.get('ETag');
+    if (etag) etagCache.set(url, { etag, data });
+    return data;
+}

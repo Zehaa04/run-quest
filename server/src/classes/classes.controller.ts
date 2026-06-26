@@ -10,7 +10,7 @@ export class ClassesController {
 
     @Get() // GET /classes
     @CacheTTL(86400 * 1000)
-    @Header('Cache-Control', 'public, max-age=86400')
+    @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getClasses() {
         const classes = await this.classesService.getClasses();
 

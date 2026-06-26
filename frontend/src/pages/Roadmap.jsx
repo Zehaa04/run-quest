@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiFetchJson } from "../utils/api";
+import {apiFetchJson, publicFetch} from "../utils/api";
 import { API_URL } from "../config";
 
 const CHALLENGES_REQUIRED = 2;
@@ -39,7 +39,7 @@ export default function Roadmap() {
                         .map((b) => b.monster_id)
                         .filter((id, idx, arr) => arr.indexOf(id) === idx)
                         .map((monsterId) =>
-                            apiFetchJson(`/monsters/${monsterId}`)
+                            publicFetch(`/monsters/${monsterId}`)
                                 .then((m) => {
                                     names[monsterId] = m.name;
                                 })
