@@ -17,6 +17,7 @@ import { BattlesModule } from './battles/battles.module';
 import { ChallengesModule } from './challenges/challenges.module';
 import {ActivitiesModule} from "./activities/activities.module";
 import { UsersModule } from './users/users.module';
+import { WeeklyChallengesModule } from './weekly-challenges/weekly-challenges.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { UsersModule } from './users/users.module';
     RoadmapsModule,
     BattlesModule,
     ChallengesModule,
+    WeeklyChallengesModule,
   ],
   controllers: [
     AppController
