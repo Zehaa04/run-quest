@@ -1,4 +1,4 @@
-import {Injectable, NotFoundException} from '@nestjs/common';
+import {ConflictException, Injectable, InternalServerErrorException, NotFoundException} from '@nestjs/common';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -16,10 +16,6 @@ export class CharactersService {
   ) { }
 
   async create(userId: number, dto: CreateCharacterDto) {
-    if (!userId) {
-      throw new Error('No user ID provided');
-    }
-
     await this.characterRepository.update(
         { user: { id: userId }, active: true },
         { active: false }
@@ -29,16 +25,13 @@ export class CharactersService {
       ...dto,
       user: { id: userId },
       active: true,
-      image: `${dto.sex}_${dto.race}_${dto.class}.png`
+      image: `${dto.sex}_${dto.race}_${dto.class}.png`,
     });
 
     const savedCharacter = await this.characterRepository.save(characterEntity);
 
-    const roadmap = this.roadmapRepository.create({
-      character: savedCharacter,
-    });
+    const roadmap = this.roadmapRepository.create({ character: savedCharacter });
     await this.roadmapRepository.save(roadmap);
-
     await this.battleService.createStarterBattle(roadmap);
 
     const finalCharacter = await this.characterRepository.findOne({
@@ -47,7 +40,7 @@ export class CharactersService {
     });
 
     if (!finalCharacter) {
-      throw new NotFoundException('Character could not be verified after creation');
+      throw new InternalServerErrorException('Character could not be verified after creation');
     }
 
     return finalCharacter;
@@ -73,7 +66,7 @@ export class CharactersService {
       relations: ['roadmap', 'roadmap.current_battle']
     });
 
-    if (!character) throw new NotFoundException('Character not found');
+    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
 
     return {
       ...character,
@@ -90,7 +83,7 @@ export class CharactersService {
       where: { id: characterId, user: { id: userId } }
     });
 
-    if (!character) throw new NotFoundException('Character not found');
+    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
 
     if (updateCharacterDto.name) character.name = updateCharacterDto.name;
     if (updateCharacterDto.sex) character.sex = updateCharacterDto.sex;
@@ -107,7 +100,7 @@ export class CharactersService {
       where: { id: characterId, user: { id: userId } }
     });
 
-    if (!character) throw new NotFoundException('Character not found');
+    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
 
     await this.characterRepository.remove(character);
     await this.ensureActiveCharacter(userId);
@@ -118,7 +111,9 @@ export class CharactersService {
       where: { id: characterId, user: { id: userId } }
     });
 
-    if (!character) throw new NotFoundException('Character not found');
+    if (character?.active === true) throw new ConflictException('Character is already active');
+
+    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
 
     await this.characterRepository.update(
         { user: { id: userId } },

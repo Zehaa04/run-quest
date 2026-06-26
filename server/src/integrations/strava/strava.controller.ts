@@ -5,11 +5,10 @@ import {
   UseGuards,
   Req,
   UnauthorizedException,
-  NotFoundException,
   Post,
   Delete,
   HttpCode,
-  Res, HttpStatus, HttpException, Header
+  Res, HttpStatus, HttpException, Header, ConflictException
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StravaService } from './strava.service';
@@ -62,7 +61,6 @@ export class StravaController {
     try {
       const userId = parseInt(state);
       if (isNaN(userId)) {
-
         throw new Error('Invalid state parameter');
       }
 
@@ -144,7 +142,7 @@ export class StravaController {
     const disconnected = await this.stravaService.disconnect(userId);
 
     if (!disconnected) {
-      throw new NotFoundException('No active Strava connection found');
+      throw new ConflictException('No active Strava connection found');
     }
   }
 }

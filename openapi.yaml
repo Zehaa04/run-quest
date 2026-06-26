@@ -308,6 +308,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Charakter ist bereits aktiv
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -531,6 +537,12 @@ paths:
                 $ref: "#/components/schemas/ProblemDetails"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          description: Vorbedingungen nicht erfüllt (z.B. weniger als 2 Challenges abgeschlossen oder Progression nicht erreicht)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -632,6 +644,12 @@ paths:
                 $ref: "#/components/schemas/ProblemDetails"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          description: Vorbedingungen nicht erfüllt (z.B. keine passende Aktivität vorhanden)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -680,11 +698,12 @@ paths:
     get:
       tags: [Monsters]
       summary: Monster-Liste abrufen (paginiert)
-      description: Gibt eine paginierte Liste von Monstern aus der D&D-API zurück. Öffentlich, 24h gecacht.
+      description: Gibt eine paginierte Liste von Monstern aus der D&D-API zurück. Öffentlich, 24h gecacht. Unterstützt ETag-basierte Revalidierung.
       operationId: getMonsters
       parameters:
         - $ref: "#/components/parameters/PageParam"
         - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/IfNoneMatchParam"
       responses:
         "200":
           description: Paginierte HAL-Collection von Monstern
@@ -692,11 +711,18 @@ paths:
             Cache-Control:
               schema:
                 type: string
-                example: public, max-age=86400
+                example: public, max-age=86400, must-revalidate
+            ETag:
+              schema:
+                type: string
+                example: '"3f4a74db207d0447d46710a64971e777"'
+              description: Versions-Kennung der Repräsentation
           content:
             application/hal+json:
               schema:
                 $ref: "#/components/schemas/MonsterCollection"
+        "304":
+          $ref: "#/components/responses/NotModified"
         "400":
           description: Ungültige Query-Parameter (z.B. page oder limit nicht numerisch)
           content:
@@ -720,6 +746,7 @@ paths:
           schema:
             type: string
           description: D&D-API Monster-Index (z.B. `aboleth`)
+        - $ref: "#/components/parameters/IfNoneMatchParam"
       responses:
         "200":
           description: Monster-Ressource
@@ -727,11 +754,18 @@ paths:
             Cache-Control:
               schema:
                 type: string
-                example: public, max-age=86400
+                example: public, max-age=86400, must-revalidate
+            ETag:
+              schema:
+                type: string
+                example: '"3f4a74db207d0447d46710a64971e777"'
+              description: Versions-Kennung der Repräsentation
           content:
             application/hal+json:
               schema:
                 $ref: "#/components/schemas/MonsterResource"
+        "304":
+          $ref: "#/components/responses/NotModified"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -747,8 +781,10 @@ paths:
     get:
       tags: [Races]
       summary: Rassen-Liste abrufen
-      description: Gibt alle verfügbaren D&D-Rassen zurück. Öffentlich, 24h gecacht.
+      description: Gibt alle verfügbaren D&D-Rassen zurück. Öffentlich, 24h gecacht. Unterstützt ETag-basierte Revalidierung.
       operationId: getRaces
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatchParam"
       responses:
         "200":
           description: HAL-Collection aller Rassen
@@ -756,11 +792,18 @@ paths:
             Cache-Control:
               schema:
                 type: string
-                example: public, max-age=86400
+                example: public, max-age=86400, must-revalidate
+            ETag:
+              schema:
+                type: string
+                example: '"3f4a74db207d0447d46710a64971e777"'
+              description: Versions-Kennung der Repräsentation
           content:
             application/hal+json:
               schema:
                 $ref: "#/components/schemas/RaceCollection"
+        "304":
+          $ref: "#/components/responses/NotModified"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -774,8 +817,10 @@ paths:
     get:
       tags: [Classes]
       summary: Klassen-Liste abrufen
-      description: Gibt alle verfügbaren D&D-Klassen zurück. Öffentlich, 24h gecacht.
+      description: Gibt alle verfügbaren D&D-Klassen zurück. Öffentlich, 24h gecacht. Unterstützt ETag-basierte Revalidierung.
       operationId: getClasses
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatchParam"
       responses:
         "200":
           description: HAL-Collection aller Klassen
@@ -783,11 +828,18 @@ paths:
             Cache-Control:
               schema:
                 type: string
-                example: public, max-age=86400
+                example: public, max-age=86400, must-revalidate
+            ETag:
+              schema:
+                type: string
+                example: '"3f4a74db207d0447d46710a64971e777"'
+              description: Versions-Kennung der Repräsentation
           content:
             application/hal+json:
               schema:
                 $ref: "#/components/schemas/ClassCollection"
+        "304":
+          $ref: "#/components/responses/NotModified"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -808,6 +860,11 @@ paths:
       responses:
         "200":
           description: Autorisierungs-URL
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
           content:
             application/hal+json:
               schema:
@@ -865,7 +922,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "424":
-          description: Keine Activity-Provider-Verbindung vorhanden
+          description: Keine aktive Integration vorhanden oder Token abgelaufen – Integration muss neu verbunden werden
           content:
             application/problem+json:
               schema:
@@ -885,6 +942,11 @@ paths:
       responses:
         "200":
           description: Verbindungsstatus mit kontextabhängigen Links
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
           content:
             application/hal+json:
               schema:
@@ -908,6 +970,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: Keine aktive Integration vorhanden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -963,9 +1031,31 @@ components:
         default: 20
       description: Anzahl der Einträge pro Seite
 
+    IfNoneMatchParam:
+      name: If-None-Match
+      in: header
+      required: false
+      schema:
+        type: string
+        example: '"3f4a74db207d0447d46710a64971e777"'
+      description: ETag aus vorheriger Antwort für bedingte Anfrage (konditionelles Caching)
+
   # ── Responses ─────────────────────────────────────
 
   responses:
+    NotModified:
+      description: Nicht modifiziert – gecachte Repräsentation ist noch aktuell (ETag unverändert)
+      headers:
+        ETag:
+          schema:
+            type: string
+            example: '"3f4a74db207d0447d46710a64971e777"'
+          description: Versions-Kennung der Repräsentation
+        Cache-Control:
+          schema:
+            type: string
+            example: public, max-age=86400, must-revalidate
+
     BadRequest:
       description: Ungültige Anfrage (z.B. Validierungsfehler)
       content:
@@ -1049,6 +1139,7 @@ components:
             status: 503
             detail: "External API is currently unavailable"
             instance: "/integrations/synchronizations"
+
 
   # ── Schemas ───────────────────────────────────────
 

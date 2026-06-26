@@ -25,7 +25,7 @@ export class RoadmapsService {
     });
 
     if (!roadmapEntry) {
-      throw new NotFoundException(`Roadmap with ID ${id} not found.`);
+      throw new NotFoundException(`Roadmap #${id} not found.`);
     }
 
     return roadmapEntry;
