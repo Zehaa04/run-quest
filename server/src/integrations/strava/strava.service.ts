@@ -109,8 +109,8 @@ export class StravaService {
     } catch (error) {
       const axiosError = error as AxiosError;
       if (axiosError.response?.status === 401) {
-
-        throw new Error('Strava connection expired. Please reconnect your Strava account.');
+        throw new HttpException('Strava connection expired. Please reconnect your Strava account.',
+            HttpStatus.FAILED_DEPENDENCY);
       }
       throw error;
     }

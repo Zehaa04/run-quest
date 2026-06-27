@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Battle } from './entities/battle.entity';
 import { Repository } from 'typeorm';
@@ -118,7 +118,7 @@ export class BattlesService {
         }
 
         if (battle.finished) {
-            throw new ConflictException(`Battle with ID ${battleId} already completed`);
+            throw new UnprocessableEntityException(`Battle with ID ${battleId} already completed`);
         }
 
         const challenges = await this.challengeRepository.find({
@@ -129,12 +129,12 @@ export class BattlesService {
         const totalChallenges = challenges.length;
 
         if (completedChallenges < 2) {
-            throw new ConflictException(`Not enough challenges completed: ${completedChallenges}/${totalChallenges}. 2 at least.`);
+            throw new UnprocessableEntityException(`Not enough challenges completed: ${completedChallenges}/${totalChallenges}. 2 at least.`);
         }
 
         if (battle.progression < battle.total_distance) {
             const remaining = battle.total_distance - battle.progression;
-            throw new ConflictException(
+            throw new UnprocessableEntityException(
                 `Distance not covered: ${battle.progression}/${battle.total_distance}m completed, ${remaining}m remaining.`
             );
         }

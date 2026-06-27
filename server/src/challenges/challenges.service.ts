@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {Injectable, NotFoundException, UnprocessableEntityException} from '@nestjs/common';
 import { Challenge } from './entities/challenge.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -23,7 +23,7 @@ export class ChallengesService {
     });
 
     if (!battle) {
-      throw new NotFoundException(`Battle with ID ${battleId} not found`);
+      throw new NotFoundException(`Battle ${battleId} not found`);
     }
 
     const athleteLevel = battle.roadmap.character.user.athlete_level;
@@ -115,7 +115,7 @@ export class ChallengesService {
     });
 
     if (!challenge) {
-      throw new NotFoundException(`Challenge with ID ${challengeId} not found or not associated to the requesting user`);
+      throw new NotFoundException(`Challenge ${challengeId} not found`);
     }
     return challenge;
   }
@@ -162,7 +162,7 @@ export class ChallengesService {
       throw new NotFoundException(`Challenge ${challengeId} not found`);
     }
     if (challenge.finished) {
-      throw new ConflictException(`Challenge ${challengeId} already completed`);
+      throw new UnprocessableEntityException(`Challenge ${challengeId} already completed`);
     }
 
     // Prüfe ob Mob erreicht ist
@@ -170,7 +170,7 @@ export class ChallengesService {
     const progression = battle.progression || 0;
     const totalDistance = battle.total_distance || 0;
     if (progression < totalDistance) {
-      throw new ConflictException('Mob not reached yet. Complete the travel challenge first.');
+      throw new UnprocessableEntityException('Mob not reached yet. Complete the travel challenge first.');
     }
 
     const match = await this.challengeStatus(userId, challengeId);

@@ -44,7 +44,7 @@ export class ActivitiesService {
     });
 
     if (!activity) {
-      throw new NotFoundException(`Activity #${id} not found`);
+      throw new NotFoundException(`Activity ${id} not found`);
     }
 
     return activity;

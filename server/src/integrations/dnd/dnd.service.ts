@@ -28,7 +28,7 @@ export class DndService {
             return { index: data.index, name: data.name, image: data.image, url: data.url };
         } catch (error) {
             if (error instanceof AxiosError && error.response?.status === 404) {
-                throw new NotFoundException(`Monster with ID ${monsterId} not found at D&D API`);
+                throw new NotFoundException(`Monster ${monsterId} not found at D&D API`);
             }
             this.handleAxiosError(error);
         }

@@ -12,6 +12,13 @@ export default function Activities() {
     const [stravaConnected, setStravaConnected] = useState(null);
     const [stravaConnectUrl, setStravaConnectUrl] = useState("");
     const [page, setPage] = useState(1);
+    const [editingActivity, setEditingActivity] = useState(null);
+    const [editForm, setEditForm] = useState({
+        distanceKm: "",
+        movingMinutes: "",
+        elevationGain: "",
+    });
+    const [editError, setEditError] = useState("");
 
     function fetchActivities() {
         return apiFetchJson("/activities?limit=1000")
@@ -77,6 +84,72 @@ export default function Activities() {
         }
     }
 
+    function openEditModal(activity) {
+        setEditingActivity(activity);
+        setEditForm({
+            distanceKm: formatEditableNumber((Number(activity.distance) || 0) / 1000),
+            movingMinutes: formatEditableNumber((Number(activity.moving_time) || 0) / 60),
+            elevationGain: formatEditableNumber(Number(activity.total_elevation_gain) || 0),
+        });
+        setEditError("");
+    }
+
+    function closeEditModal() {
+        setEditingActivity(null);
+        setEditError("");
+    }
+
+    function handleEditChange(event) {
+        const { name, value } = event.target;
+
+        setEditForm((currentForm) => ({
+            ...currentForm,
+            [name]: value,
+        }));
+    }
+
+    function saveActivityChanges(event) {
+        event.preventDefault();
+
+        const distanceKm = Number(editForm.distanceKm);
+        const movingMinutes = Number(editForm.movingMinutes);
+        const elevationGain = Number(editForm.elevationGain);
+
+        if (
+            Number.isNaN(distanceKm) ||
+            Number.isNaN(movingMinutes) ||
+            Number.isNaN(elevationGain) ||
+            distanceKm < 0 ||
+            movingMinutes <= 0 ||
+            elevationGain < 0
+        ) {
+            setEditError("Please enter valid values for distance, time and elevation.");
+            return;
+        }
+
+        const distanceMeters = Math.round(distanceKm * 1000 * 100) / 100;
+        const movingTime = Math.round(movingMinutes * 60);
+        const averageSpeed = movingTime > 0
+            ? Math.round((distanceMeters / movingTime) * 1000) / 1000
+            : 0;
+
+        setActivities((currentActivities) =>
+            currentActivities.map((activity) =>
+                activity.id === editingActivity.id
+                    ? {
+                        ...activity,
+                        distance: distanceMeters,
+                        moving_time: movingTime,
+                        total_elevation_gain: Math.round(elevationGain * 10) / 10,
+                        average_speed: averageSpeed,
+                    }
+                    : activity
+            )
+        );
+
+        closeEditModal();
+    }
+
     const totalPages = Math.max(1, Math.ceil(activities.length / PAGE_SIZE));
     const paginatedActivities = useMemo(() => {
         const start = (page - 1) * PAGE_SIZE;
@@ -84,6 +157,7 @@ export default function Activities() {
     }, [activities, page]);
 
     return (
+        <>
                 <main className="flex-1 p-8">
                     <div className="mb-10">
                         <p className="text-textSecondary text-sm">
@@ -160,6 +234,7 @@ export default function Activities() {
                                         <ActivityItem
                                             key={activity.id}
                                             activity={activity}
+                                            onEdit={openEditModal}
                                         />
                                     ))}
                                 </div>
@@ -175,6 +250,17 @@ export default function Activities() {
                         )}
                     </div>
                 </main>
+            {editingActivity ? (
+                <EditActivityModal
+                    activity={editingActivity}
+                    editForm={editForm}
+                    editError={editError}
+                    onChange={handleEditChange}
+                    onClose={closeEditModal}
+                    onSave={saveActivityChanges}
+                />
+            ) : null}
+        </>
     );
 }
 
@@ -317,7 +403,7 @@ function StatCard({ label, value }) {
 }
 
 
-function ActivityItem({ activity }) {
+function ActivityItem({ activity, onEdit }) {
     return (
         <div className="rounded-xl p-5 border bg-[#111827] border-white/10 hover:border-primary transition">
             <div className="flex justify-between items-start gap-4 mb-5">
@@ -335,14 +421,24 @@ function ActivityItem({ activity }) {
                     </p>
                 </div>
 
-                <a
-                    href={`https://www.strava.com/activities/${activity.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs px-3 py-1 rounded-full bg-accent/20 text-accent whitespace-nowrap hover:bg-accent/30 transition"
-                >
-                    View on Strava ↗
-                </a>
+                <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={() => onEdit(activity)}
+                        className="text-xs px-3 py-1 rounded-full bg-primary/20 text-primary whitespace-nowrap hover:bg-primary hover:text-white transition"
+                    >
+                        Edit
+                    </button>
+
+                    <a
+                        href={`https://www.strava.com/activities/${activity.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs px-3 py-1 rounded-full bg-accent/20 text-accent whitespace-nowrap hover:bg-accent/30 transition"
+                    >
+                        View on Strava
+                    </a>
+                </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-x-8">
@@ -406,6 +502,120 @@ function ActivityItem({ activity }) {
     );
 }
 
+function EditActivityModal({
+    activity,
+    editForm,
+    editError,
+    onChange,
+    onClose,
+    onSave,
+}) {
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+            <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-darkSurface p-6 shadow-2xl">
+                <div className="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <p className="text-sm text-textSecondary">
+                            Edit Activity
+                        </p>
+
+                        <h2 className="text-2xl font-semibold mt-1">
+                            {activity.name || `Activity #${activity.id}`}
+                        </h2>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white transition"
+                    >
+                        Close
+                    </button>
+                </div>
+
+                <form onSubmit={onSave} className="space-y-5">
+                    <FormField
+                        label="Distance"
+                        unit="km"
+                        name="distanceKm"
+                        value={editForm.distanceKm}
+                        onChange={onChange}
+                        step="0.01"
+                    />
+
+                    <FormField
+                        label="Time"
+                        unit="minutes"
+                        name="movingMinutes"
+                        value={editForm.movingMinutes}
+                        onChange={onChange}
+                        min="0.1"
+                        step="1"
+                    />
+
+                    <FormField
+                        label="Elevation Gain"
+                        unit="m"
+                        name="elevationGain"
+                        value={editForm.elevationGain}
+                        onChange={onChange}
+                        step="1"
+                    />
+
+                    {editError ? (
+                        <p className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-300">
+                            {editError}
+                        </p>
+                    ) : null}
+
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end pt-2">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="rounded-lg border border-white/10 px-4 py-2 text-sm font-medium text-gray-300 hover:bg-white/5 hover:text-white transition"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="submit"
+                            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primaryDark transition"
+                        >
+                            Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function FormField({ label, unit, name, value, onChange, min = "0", step }) {
+    return (
+        <label className="block">
+            <span className="text-sm font-medium text-gray-300">
+                {label}
+            </span>
+
+            <div className="mt-2 flex overflow-hidden rounded-xl border border-white/10 bg-[#111827] focus-within:border-primary">
+                <input
+                    type="number"
+                    min={min}
+                    step={step}
+                    name={name}
+                    value={value}
+                    onChange={onChange}
+                    className="w-full bg-transparent px-4 py-3 text-white outline-none"
+                />
+
+                <span className="flex items-center border-l border-white/10 px-4 text-sm text-gray-400">
+                    {unit}
+                </span>
+            </div>
+        </label>
+    );
+}
+
 function StatusRow({ label, value }) {
     return (
         <div className="flex justify-between border-b border-white/5 py-3 text-sm">
@@ -433,6 +643,10 @@ function formatSpeed(metersPerSecond) {
 
 function formatDistance(meters) {
   return ((Number(meters) || 0) / 1000).toFixed(2);
+}
+
+function formatEditableNumber(value) {
+    return Number(value.toFixed(2)).toString();
 }
 
 // Converts m/s to a min:sec per km pace string, e.g. "5:30"

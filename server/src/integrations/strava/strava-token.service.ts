@@ -100,7 +100,7 @@ export class StravaTokenService {
     });
 
     if (!user) {
-      throw new Error(`User with ID ${userIdFromJwt} not found. Please login first.`);
+      throw new Error(`User ${userIdFromJwt} not found. Please login first.`);
     }
 
     if (!user.strava_id && athlete.id) {
