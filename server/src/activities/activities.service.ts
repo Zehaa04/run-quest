@@ -202,4 +202,24 @@ export class ActivitiesService {
 
     return await this.activityRepository.save(seededActivities);
   }
+
+  async update(id: number | string, userId: number, updateData: any): Promise<Activity> {
+    const activity = await this.activityRepository.findOne({
+      where: { id: String(id), user: { id: userId } }
+    });
+
+    if (!activity) {
+      throw new NotFoundException(`Activity ${id} not found`);
+    }
+
+    Object.assign(activity, updateData);
+
+    if (updateData.distance !== undefined || updateData.moving_time !== undefined) {
+      const distance = updateData.distance !== undefined ? updateData.distance : activity.distance;
+      const movingTime = updateData.moving_time !== undefined ? updateData.moving_time : activity.moving_time;
+      activity.average_speed = movingTime > 0 ? distance / movingTime : 0;
+    }
+
+    return this.activityRepository.save(activity);
+  }
 }

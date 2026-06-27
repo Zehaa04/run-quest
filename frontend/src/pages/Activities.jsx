@@ -14,6 +14,7 @@ export default function Activities() {
     const [page, setPage] = useState(1);
     const [editingActivity, setEditingActivity] = useState(null);
     const [editForm, setEditForm] = useState({
+        name: "",
         distanceKm: "",
         movingMinutes: "",
         elevationGain: "",
@@ -108,12 +109,13 @@ export default function Activities() {
         }));
     }
 
-    function saveActivityChanges(event) {
+   async function saveActivityChanges(event) {
         event.preventDefault();
 
         const distanceKm = Number(editForm.distanceKm);
         const movingMinutes = Number(editForm.movingMinutes);
         const elevationGain = Number(editForm.elevationGain);
+        const newName = editForm.name?.trim() || editingActivity.name;
 
         if (
             Number.isNaN(distanceKm) ||
@@ -133,21 +135,74 @@ export default function Activities() {
             ? Math.round((distanceMeters / movingTime) * 1000) / 1000
             : 0;
 
-        setActivities((currentActivities) =>
-            currentActivities.map((activity) =>
-                activity.id === editingActivity.id
-                    ? {
-                        ...activity,
+        setEditError("");
+
+        try {
+            const metricsResponse = await apiFetch(
+                `/integrations/activities/${editingActivity.id}/metrics`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
                         distance: distanceMeters,
                         moving_time: movingTime,
                         total_elevation_gain: Math.round(elevationGain * 10) / 10,
-                        average_speed: averageSpeed,
-                    }
-                    : activity
-            )
-        );
+                    }),
+                }
+            );
 
-        closeEditModal();
+            if (!metricsResponse.ok) {
+                throw new Error('Failed to update activity metrics');
+            }
+
+            if (newName !== editingActivity.name) {
+                const nameResponse = await apiFetch(
+                    `/integrations/activities/${editingActivity.id}`,
+                    {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            name: newName,
+                        }),
+                    }
+                );
+
+                if (!nameResponse.ok) {
+                    console.warn('Failed to update activity name on Strava');
+                }
+            }
+
+            setActivities((currentActivities) =>
+                currentActivities.map((activity) =>
+                    activity.id === editingActivity.id
+                        ? {
+                            ...activity,
+                            name: newName,
+                            distance: distanceMeters,
+                            moving_time: movingTime,
+                            total_elevation_gain: Math.round(elevationGain * 10) / 10,
+                            average_speed: averageSpeed,
+                        }
+                        : activity
+                )
+            );
+
+            closeEditModal();
+            setSyncMessage(`Activity "${newName}" updated successfully`);
+            setTimeout(() => setSyncMessage(""), 4000);
+
+        } catch (error) {
+            console.error('Error updating activity:', error);
+            setEditError(`Failed to save changes: ${error.message}`);
+            
+            setTimeout(() => {
+                fetchActivities();
+            }, 1000);
+        }
     }
 
     const totalPages = Math.max(1, Math.ceil(activities.length / PAGE_SIZE));
@@ -534,6 +589,20 @@ function EditActivityModal({
                 </div>
 
                 <form onSubmit={onSave} className="space-y-5">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300">
+                            Activity Name
+                        </label>
+                        <input
+                            type="text"
+                            name="name"
+                            value={editForm.name || activity.name || ''}
+                            onChange={onChange}
+                            className="mt-2 w-full rounded-xl border border-white/10 bg-[#111827] px-4 py-3 text-white outline-none focus:border-primary"
+                            placeholder="Enter activity name"
+                        />
+                    </div>
+
                     <FormField
                         label="Distance"
                         unit="km"

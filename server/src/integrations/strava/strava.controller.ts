@@ -7,7 +7,11 @@ import {
   UnauthorizedException,
   Post,
   Delete,
+  Put,
+  Patch,
+  Param,
   HttpCode,
+  Body,
   Res, HttpStatus, HttpException, Header, ConflictException
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -144,5 +148,93 @@ export class StravaController {
     if (!disconnected) {
       throw new ConflictException('No active Strava connection found');
     }
+  }
+
+  @Put('activities/:activityId')
+  @UseGuards(JwtAuthGuard)
+  async updateActivity(
+    @Req() req: Request,
+    @Param('activityId') activityId: number,
+    @Body() updateData: {
+      name?: string;
+      description?: string;
+      type?: string;
+      private?: boolean;
+      gear_id?: string;
+    }
+  ) {
+    const userId = (req.user as any)?.id;
+    if (!userId) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+
+    const updatedLocalActivity = await this.stravaService.updateActivityLocally(activityId, userId, updateData);
+
+    let stravaUpdateResult = null;
+    try {
+      stravaUpdateResult = await this.stravaService.updateActivityOnStrava(userId, activityId, updateData);
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.NOT_FOUND) {
+        console.log(`Activity ${activityId} not found on Strava, only updating locally`);
+      } else {
+        throw error;
+      }
+    }
+
+    return toResource(
+      {
+        message: 'Activity updated successfully',
+        activity: updatedLocalActivity,
+        stravaSynced: stravaUpdateResult !== null,
+      },
+      {
+        self: `/integrations/activities/${activityId}`,
+        activity: `/activities/${activityId}`,
+      },
+    );
+  }
+
+  @Patch('activities/:activityId/metrics')
+  @UseGuards(JwtAuthGuard)
+  async updateActivityMetrics(
+    @Req() req: Request,
+    @Param('activityId') activityId: number,
+    @Body() metricsData: {
+      distance?: number;
+      moving_time?: number;
+      total_elevation_gain?: number;
+    }
+  ) {
+    const userId = (req.user as any)?.id;
+    if (!userId) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+
+    const updatedActivity = await this.stravaService.updateActivityLocally(activityId, userId, metricsData);
+
+    try {
+      const stravaActivity = await this.stravaService.getActivityFromStrava(userId, activityId);
+      if (stravaActivity) {
+        const currentDescription = stravaActivity.description || '';
+        const note = `\n\n[RunQuest] Metrics updated ${new Date().toLocaleString()}`;
+        await this.stravaService.updateActivityOnStrava(userId, activityId, {
+          description: currentDescription + note,
+        });
+      }
+    } catch (error) {
+      console.log(`Could not update Strava description for activity ${activityId}`);
+    }
+
+    return toResource(
+      {
+        message: 'Activity metrics updated successfully',
+        activity: updatedActivity,
+        note: 'Strava API does not support updating distance, time, or elevation. Changes are only reflected in our system.',
+      },
+      {
+        self: `/integrations/activities/${activityId}/metrics`,
+        activity: `/activities/${activityId}`,
+      },
+    );
   }
 }
