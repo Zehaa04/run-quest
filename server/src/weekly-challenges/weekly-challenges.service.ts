@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/auth/entities/user.entity';
 import { Battle } from 'src/battles/entities/battle.entity';
@@ -30,6 +30,32 @@ export class WeeklyChallengesService {
     return this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
   }
 
+  async findOne(userId: number, weeklyChallengeId: number): Promise<WeeklyChallenge> {
+    const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
+      where: {
+        id: weeklyChallengeId,
+        user: { id: userId },
+      },
+      relations: ['user'],
+    });
+
+    if (!weeklyChallenge) {
+      throw new NotFoundException('Weekly challenge ' + weeklyChallengeId + ' not found');
+    }
+
+    const { weekStart, weekEnd } = this.getCurrentWeekWindow();
+
+    if (weeklyChallenge.week_start !== this.toDateString(weekStart)) {
+      return weeklyChallenge;
+    }
+
+    if (weeklyChallenge.category !== 'battle') {
+      await this.convertToBattleChallenge(weeklyChallenge, userId, weekStart);
+    }
+
+    return this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
+  }
+
   async finish(userId: number, weeklyChallengeId: number): Promise<WeeklyChallenge> {
     const { weekStart, weekEnd } = this.getCurrentWeekWindow();
     const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
@@ -42,7 +68,7 @@ export class WeeklyChallengesService {
     });
 
     if (!weeklyChallenge) {
-      throw new NotFoundException(`Weekly challenge ${weeklyChallengeId} not found`);
+      throw new NotFoundException('Weekly challenge ' + weeklyChallengeId + ' not found');
     }
 
     if (weeklyChallenge.category !== 'battle') {
@@ -52,12 +78,12 @@ export class WeeklyChallengesService {
     const updatedChallenge = await this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
 
     if (updatedChallenge.finished) {
-      throw new ConflictException(`Weekly challenge ${weeklyChallengeId} already completed`);
+      throw new UnprocessableEntityException('Weekly challenge ' + weeklyChallengeId + ' already completed');
     }
 
     if (updatedChallenge.completed_battles < updatedChallenge.target_battles) {
-      throw new ConflictException(
-        `Not enough battles completed: ${updatedChallenge.completed_battles}/${updatedChallenge.target_battles}.`,
+      throw new UnprocessableEntityException(
+        'Not enough battles completed: ' + updatedChallenge.completed_battles + '/' + updatedChallenge.target_battles + '.',
       );
     }
 
@@ -72,7 +98,7 @@ export class WeeklyChallengesService {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new NotFoundException(`User ${userId} not found`);
+      throw new NotFoundException('User ' + userId + ' not found');
     }
 
     return user;
@@ -118,7 +144,7 @@ export class WeeklyChallengesService {
     challenge.progression = 0;
     challenge.finished = false;
     challenge.finished_at = null;
-    challenge.description = `Complete ${targetBattles} ${targetBattles === 1 ? 'battle' : 'battles'} this week`;
+    challenge.description = this.buildBattleChallengeDescription(targetBattles);
 
     await this.weeklyChallengeRepository.save(challenge);
   }
@@ -130,13 +156,12 @@ export class WeeklyChallengesService {
   ): Promise<WeeklyChallenge> {
     const currentBattleLevel = await this.getCurrentBattleLevel(user.id);
     const targetBattles = this.generateTargetBattles(currentBattleLevel, weekStart);
-    const description = `Complete ${targetBattles} ${targetBattles === 1 ? 'battle' : 'battles'} this week`;
 
     const challenge = this.weeklyChallengeRepository.create({
       user,
       week_start: this.toDateString(weekStart),
       week_end: this.toDateString(weekEnd),
-      description,
+      description: this.buildBattleChallengeDescription(targetBattles),
       category: 'battle',
       target_battles: targetBattles,
       completed_battles: 0,
@@ -222,6 +247,10 @@ export class WeeklyChallengesService {
     return weekNumber % 5 === 0 ? 2 : 1;
   }
 
+  private buildBattleChallengeDescription(targetBattles: number): string {
+    return 'Complete ' + targetBattles + ' ' + (targetBattles === 1 ? 'battle' : 'battles') + ' this week';
+  }
+
   private getWeekNumber(date: Date): number {
     const startOfYear = new Date(date.getFullYear(), 0, 1);
     const days = Math.floor((date.getTime() - startOfYear.getTime()) / 86400000);
@@ -247,6 +276,6 @@ export class WeeklyChallengesService {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
 
-    return `${year}-${month}-${day}`;
+    return year + '-' + month + '-' + day;
   }
 }
