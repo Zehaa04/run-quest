@@ -41,8 +41,22 @@ function formatBattleGoal(challenge) {
   return `${completed} / ${target} ${label}`;
 }
 
+function formatWeekRange(challenge) {
+  if (!challenge?.week_start || !challenge?.week_end) return "-";
+
+  const start = new Date(challenge.week_start).toLocaleDateString();
+  const end = new Date(challenge.week_end).toLocaleDateString();
+
+  return `${start} - ${end}`;
+}
+
 export default function WeeklyChallenge() {
   const [challenge, setChallenge] = useState(null);
+  const [weeklyChallenges, setWeeklyChallenges] = useState([]);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotalPages, setHistoryTotalPages] = useState(1);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [timeLeft, setTimeLeft] = useState(() => getTimeUntil(null));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,6 +81,32 @@ export default function WeeklyChallenge() {
   }, []);
 
   useEffect(() => {
+    async function loadWeeklyChallengeHistory() {
+      setHistoryLoading(true);
+
+      try {
+        const history = await apiFetchJson(`/weekly_challenges/history?page=${historyPage}&limit=5`);
+        const items = history.weekly_challenges ?? [];
+
+        setWeeklyChallenges(items);
+        setHistoryTotal(history.total ?? items.length);
+        setHistoryTotalPages(Math.max(1, history.total_pages ?? 1));
+      } catch (historyErr) {
+        console.warn("Could not load weekly challenge history:", historyErr);
+        setWeeklyChallenges((prev) => prev.length > 0 ? prev : challenge ? [challenge] : []);
+        setHistoryTotal((prev) => prev || (challenge ? 1 : 0));
+        setHistoryTotalPages(1);
+      } finally {
+        setHistoryLoading(false);
+      }
+    }
+
+    if (!loading && !error && challenge) {
+      loadWeeklyChallengeHistory();
+    }
+  }, [challenge, error, historyPage, loading]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       setTimeLeft(getTimeUntil(challenge?.week_end));
     }, 1000);
@@ -86,6 +126,13 @@ export default function WeeklyChallenge() {
         method: finishLink.method || "POST",
       });
       setChallenge(updated);
+      setWeeklyChallenges((prev) => {
+        const next = prev.some((item) => item.id === updated.id)
+          ? prev.map((item) => (item.id === updated.id ? updated : item))
+          : historyPage === 1 ? [updated, ...prev] : prev;
+
+        return next.slice(0, 5);
+      });
       setTimeLeft(getTimeUntil(updated.week_end));
     } catch (err) {
       console.error("Could not finish weekly challenge:", err);
@@ -98,6 +145,11 @@ export default function WeeklyChallenge() {
   const status = getChallengeStatus(challenge);
   const progress = Math.round(Math.min(challenge?.progression ?? 0, 1) * 100);
   const canFinish = !!challenge?._links?.finish;
+  const visibleWeeklyChallenges = weeklyChallenges.length > 0
+    ? weeklyChallenges.slice(0, 5)
+    : challenge ? [challenge] : [];
+  const canGoToPreviousHistoryPage = historyPage > 1;
+  const canGoToNextHistoryPage = historyPage < historyTotalPages;
 
   return (
     <main className="flex-1 p-8">
@@ -119,7 +171,8 @@ export default function WeeklyChallenge() {
       {error && <p className="text-red-400">{error}</p>}
 
       {!loading && !error && challenge && (
-        <div className="grid lg:grid-cols-3 gap-6">
+        <>
+          <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 bg-darkSurface rounded-2xl p-8 shadow-lg">
             <h2 className="text-2xl font-semibold mb-2">
               Current Weekly Challenge
@@ -195,7 +248,7 @@ export default function WeeklyChallenge() {
                   View Challenges
                 </Link>
               )}
-            </div>
+              </div>
           </div>
 
           <div className="space-y-6">
@@ -214,6 +267,88 @@ export default function WeeklyChallenge() {
             </div>
           </div>
         </div>
+
+          <div className="mt-6 bg-darkSurface rounded-2xl p-8 shadow-lg">
+            <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold">
+                  Weekly Challenge History
+                </h2>
+                <p className="text-gray-400 text-sm mt-1">
+                  {historyTotal} total - Page {historyPage} of {historyTotalPages}
+                </p>
+              </div>
+
+              {historyTotalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}
+                    disabled={!canGoToPreviousHistoryPage || historyLoading}
+                    className="px-3 py-2 rounded-lg text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryPage((page) => Math.min(historyTotalPages, page + 1))}
+                    disabled={!canGoToNextHistoryPage || historyLoading}
+                    className="px-3 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-primaryDark transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {historyLoading && <p className="text-gray-400 text-sm mb-4">Loading weekly challenges...</p>}
+
+            <div className="grid md:grid-cols-2 xl:grid-cols-5 gap-4">
+            {visibleWeeklyChallenges.map((item) => {
+              const itemStatus = getChallengeStatus(item);
+              const itemProgress = Math.round(Math.min(item.progression ?? 0, 1) * 100);
+
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-xl p-4 border ${item.finished ? "bg-green-500/10 border-green-500/30" : "bg-[#111827] border-white/10"}`}
+                >
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div>
+                      <p className="text-gray-400 text-xs">{formatWeekRange(item)}</p>
+                      <h3 className="text-base font-semibold mt-1 capitalize">
+                        {item.category === "battle" ? "Battle Goal" : item.category}
+                      </h3>
+                    </div>
+
+                    <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap ${getStatusClasses(itemStatus)}`}>
+                      {itemStatus}
+                    </span>
+                  </div>
+
+                  <p className="text-gray-400 text-sm min-h-[2.5rem]">
+                    {item.description}
+                  </p>
+
+                  <div className="mt-4">
+                    <div className="flex justify-between mb-2 text-xs text-gray-300">
+                      <span>{formatBattleGoal(item)}</span>
+                      <span>{itemProgress}%</span>
+                    </div>
+
+                    <div className="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                      <div
+                        className={`h-2 rounded-full ${item.finished ? "bg-green-500" : "bg-primary"}`}
+                        style={{ width: `${itemProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          </div>
+        </>
       )}
     </main>
   );

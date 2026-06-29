@@ -30,6 +30,31 @@ export class WeeklyChallengesService {
     return this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
   }
 
+  async findRecent(
+    userId: number,
+    page = 1,
+    limit = 5,
+  ): Promise<{ items: WeeklyChallenge[]; total: number; page: number; limit: number }> {
+    await this.findCurrent(userId);
+
+    const safePage = Number.isFinite(page) ? Math.max(1, page) : 1;
+    const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(1, limit), 20) : 5;
+    const [items, total] = await this.weeklyChallengeRepository.findAndCount({
+      where: {
+        user: { id: userId },
+      },
+      relations: ['user'],
+      order: {
+        week_start: 'DESC',
+        id: 'DESC',
+      },
+      skip: (safePage - 1) * safeLimit,
+      take: safeLimit,
+    });
+
+    return { items, total, page: safePage, limit: safeLimit };
+  }
+
   async findOne(userId: number, weeklyChallengeId: number): Promise<WeeklyChallenge> {
     const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
       where: {

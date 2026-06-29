@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpCode, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Param, ParseIntPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
 import { GetWeeklyChallengeDto } from './dto/get-weekly-challenge.dto';
@@ -24,6 +24,29 @@ export class WeeklyChallengesController {
     const challenge = await this.weeklyChallengesService.findCurrent(req.user.id);
 
     return this.toWeeklyChallengeResource(challenge);
+  }
+
+  @Get('history')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  async findRecent(
+    @Req() req: AuthenticatedRequest,
+    @Query('page') page = '1',
+    @Query('limit') limit = '5',
+  ) {
+    const result = await this.weeklyChallengesService.findRecent(
+      req.user.id,
+      Number(page),
+      Number(limit),
+    );
+
+    return {
+      weekly_challenges: result.items.map((challenge) => this.toWeeklyChallengeResource(challenge)),
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      total_pages: Math.max(1, Math.ceil(result.total / result.limit)),
+    };
   }
 
   @Get(':id')
