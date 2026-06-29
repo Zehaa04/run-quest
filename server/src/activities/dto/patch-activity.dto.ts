@@ -1,6 +1,6 @@
 import { IsString, IsOptional, IsBoolean, MaxLength } from 'class-validator';
 
-export class UpdateActivityDto {
+export class PatchActivityDto {
   @IsOptional()
   @IsString()
   @MaxLength(255)
