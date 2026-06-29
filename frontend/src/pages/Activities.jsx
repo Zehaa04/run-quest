@@ -154,14 +154,15 @@ export default function Activities() {
             );
 
             if (!metricsResponse.ok) {
-                throw new Error('Failed to update activity metrics');
+                const errorData = await metricsResponse.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Failed to update activity metrics');
             }
 
             if (newName !== editingActivity.name) {
                 const nameResponse = await apiFetch(
                     `/activities/${editingActivity.id}`,
                     {
-                        method: 'PUT',
+                        method: 'PATCH', 
                         headers: {
                             'Content-Type': 'application/json',
                         },
@@ -172,7 +173,7 @@ export default function Activities() {
                 );
 
                 if (!nameResponse.ok) {
-                    console.warn('Failed to update activity name on Strava');
+                    console.warn('Failed to update activity name');
                 }
             }
 
