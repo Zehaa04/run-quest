@@ -413,6 +413,100 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+    put:
+      tags: [Activities]
+      summary: Aktivität aktualisieren (Metadaten)
+      description: |
+        Aktualisiert Metadaten einer Aktivität (Name, Beschreibung, Typ).
+        Änderungen werden sowohl lokal als auch auf Strava synchronisiert.
+        
+        Nur Metadaten können über diesen Endpunkt geändert werden.
+      operationId: updateActivity
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Aktivitäts-ID (bigint als String)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActivityRequest"
+      responses:
+        "200":
+          description: Aktivität erfolgreich aktualisiert
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ActivityUpdateResource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Aktivität nicht gefunden oder keine Zugriffsberechtigung
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /activities/{id}/metrics:
+    patch:
+      tags: [Activities]
+      summary: Aktivitätsmetriken aktualisieren
+      description: |
+        Aktualisiert Leistungsmetriken einer Aktivität (Distanz, Zeit, Höhenmeter).
+        
+        Strava erlaubt keine Änderungen dieser Werte über die API. 
+        Daher werden Änderungen nur bei uns in der DB gespeichert.
+        Eine Notiz wird in der Strava-Beschreibung hinterlassen, um die Änderung als Nutzer zu sehen,
+        dass es für RunQuest intern geändert wurde.
+        
+        Bei Änderung von Distanz oder Zeit wird die Durchschnittsgeschwindigkeit average_speed
+        automatisch neu berechnet.
+      operationId: updateActivityMetrics
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Aktivitäts-ID (bigint als String)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActivityMetricsRequest"
+      responses:
+        "200":
+          description: Metriken erfolgreich aktualisiert
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ActivityMetricsUpdateResource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Aktivität nicht gefunden oder keine Zugriffsberechtigung
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /activities/seed:
     post:
       tags: [Activities]
@@ -1140,7 +1234,6 @@ components:
             detail: "External API is currently unavailable"
             instance: "/integrations/synchronizations"
 
-
   # ── Schemas ───────────────────────────────────────
 
   schemas:
@@ -1463,6 +1556,10 @@ components:
                   $ref: "#/components/schemas/HalLink"
                 collection:
                   $ref: "#/components/schemas/HalLink"
+                update:
+                  $ref: "#/components/schemas/HalLink"
+                updateMetrics:
+                  $ref: "#/components/schemas/HalLink"
 
     ActivityCollection:
       type: object
@@ -1490,6 +1587,83 @@ components:
             prev:
               $ref: "#/components/schemas/HalLink"
             sync:
+              $ref: "#/components/schemas/HalLink"
+
+    UpdateActivityRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Neuer Name der Aktivität
+          example: "Morning Run"
+        description:
+          type: string
+          description: Neue Beschreibung der Aktivität
+          example: "A great morning run in the park"
+        type:
+          type: string
+          description: Aktivitätstyp (z.B. "Run", "Ride")
+          enum: [Run, Ride, Swim, Walk, Hike]
+        private:
+          type: boolean
+          description: Privatsphäre-Einstellung
+        gear_id:
+          type: string
+          description: Ausrüstungs-ID
+
+    UpdateActivityMetricsRequest:
+      type: object
+      properties:
+        distance:
+          type: number
+          description: Distanz in Metern
+          minimum: 0
+        moving_time:
+          type: integer
+          description: Bewegungszeit in Sekunden
+          minimum: 0
+        total_elevation_gain:
+          type: number
+          description: Höhenmeter in Metern
+          minimum: 0
+
+    ActivityUpdateResource:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Activity updated successfully
+        activity:
+          $ref: "#/components/schemas/Activity"
+        stravaSynced:
+          type: boolean
+          description: Ob die Änderung an Strava synchronisiert wurde
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            collection:
+              $ref: "#/components/schemas/HalLink"
+
+    ActivityMetricsUpdateResource:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Activity metrics updated successfully
+        activity:
+          $ref: "#/components/schemas/Activity"
+        note:
+          type: string
+          description: Hinweis zur Strava-API-Einschränkung
+          example: Strava API does not support updating distance, time, or elevation. Changes are only reflected in our system.
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            collection:
               $ref: "#/components/schemas/HalLink"
 
     # ── Battles ───────────────────────────────────

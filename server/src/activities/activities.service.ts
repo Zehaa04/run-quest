@@ -205,7 +205,10 @@ export class ActivitiesService {
 
   async update(id: number | string, userId: number, updateData: any): Promise<Activity> {
     const activity = await this.activityRepository.findOne({
-      where: { id: String(id), user: { id: userId } }
+      where: { 
+        id: String(id), 
+        user: { id: userId } 
+      }
     });
 
     if (!activity) {

@@ -139,7 +139,7 @@ export default function Activities() {
 
         try {
             const metricsResponse = await apiFetch(
-                `/integrations/activities/${editingActivity.id}/metrics`,
+                `/activities/${editingActivity.id}/metrics`,
                 {
                     method: 'PATCH',
                     headers: {
@@ -159,7 +159,7 @@ export default function Activities() {
 
             if (newName !== editingActivity.name) {
                 const nameResponse = await apiFetch(
-                    `/integrations/activities/${editingActivity.id}`,
+                    `/activities/${editingActivity.id}`,
                     {
                         method: 'PUT',
                         headers: {
