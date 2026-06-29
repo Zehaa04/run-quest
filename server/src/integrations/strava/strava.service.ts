@@ -23,7 +23,7 @@ export class StravaService {
   ) { }
 
   getAuthorizationUrl(userId: number): string {
-    const scope = 'read,activity:read_all';
+    const scope = 'read,activity:read_all,activity:write';
     return `https://www.strava.com/oauth/authorize?client_id=${this.clientId}&redirect_uri=${this.redirectUri}&response_type=code&scope=${scope}&state=${userId}&approval_prompt=auto`;
   }
 
@@ -241,5 +241,97 @@ export class StravaService {
     }
 
     return true;
+  }
+
+  async updateActivityOnStrava(userId: number, activityId: number, updateData: {
+    name?: string;
+    description?: string;
+    type?: string;
+    private?: boolean;
+    gear_id?: string;
+  }): Promise<any> {
+    return this.makeAuthenticatedRequest(userId, async (accessToken) => {
+      try {
+        const response = await firstValueFrom(
+            this.httpService.put(
+                `https://www.strava.com/api/v3/activities/${activityId}`,
+                updateData,
+                this.getHeaders(accessToken)
+            )
+        );
+        return response.data;
+      } catch (error) {
+        const axiosError = error as AxiosError;
+        const errorData = axiosError.response?.data as any;
+        const errorMessage = errorData?.message || axiosError.message || 'Unknown error';
+        
+        console.error(`Failed to update activity ${activityId} on Strava:`, errorData || axiosError.message);
+        
+        if (axiosError.response?.status === 403) {
+          throw new HttpException(
+            'Not authorized to update this activity on Strava. Please ensure you have the required permissions.',
+            HttpStatus.FORBIDDEN
+          );
+        }
+        
+        if (axiosError.response?.status === 404) {
+          throw new HttpException(
+            `Activity ${activityId} not found on Strava`,
+            HttpStatus.NOT_FOUND
+          );
+        }
+        
+        throw new HttpException(
+          `Failed to update activity on Strava: ${errorMessage}`,
+          HttpStatus.INTERNAL_SERVER_ERROR
+        );
+      }
+    });
+  }
+
+  async updateActivityLocally(activityId: number | string, userId: number, updateData: any): Promise<any> {
+    const activity = await this.activityRepository.findOne({
+      where: { 
+        id: String(activityId), 
+        user: { id: userId } 
+      }
+    });
+
+    if (!activity) {
+      throw new HttpException('Activity not found', HttpStatus.NOT_FOUND);
+    }
+
+    Object.assign(activity, updateData);
+    
+    if (updateData.distance !== undefined || updateData.moving_time !== undefined) {
+      const newDistance = updateData.distance ?? activity.distance;
+      const newMovingTime = updateData.moving_time ?? activity.moving_time;
+      activity.average_speed = newMovingTime > 0 ? newDistance / newMovingTime : 0;
+    }
+
+    return this.activityRepository.save(activity);
+  }
+  
+  async getActivityFromStrava(userId: number, activityId: number): Promise<any> {
+    return this.makeAuthenticatedRequest(userId, async (accessToken) => {
+      try {
+        const response = await firstValueFrom(
+            this.httpService.get(
+                `https://www.strava.com/api/v3/activities/${activityId}`,
+                this.getHeaders(accessToken)
+            )
+        );
+        return response.data;
+      } catch (error) {
+        const axiosError = error as AxiosError;
+        if (axiosError.response?.status === 404) {
+          throw new HttpException(
+            `Activity ${activityId} not found on Strava`,
+            HttpStatus.NOT_FOUND
+          );
+        }
+        throw error;
+      }
+    });
   }
 }
