@@ -18,6 +18,7 @@ export class AppController {
               profile: '/users/me',
               characters: '/characters',
               activities: '/activities',
+              weeklychallenges: '/weekly-challenges',
           },
       );
     }
