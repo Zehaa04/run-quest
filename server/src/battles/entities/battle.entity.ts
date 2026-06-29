@@ -33,6 +33,9 @@ export class Battle {
   @Column({ type: 'boolean', default: false })
   finished!: boolean;
 
+  @Column({ type: 'timestamp', nullable: true })
+  finished_at!: Date | null;
+
   @CreateDateColumn()
   created_at!: Date;
 

@@ -140,6 +140,7 @@ export class BattlesService {
         }
 
         battle.finished = true;
+        battle.finished_at = new Date();
         await this.battleRepository.save(battle);
 
         const roadmap = await this.roadmapRepository.findOne({
