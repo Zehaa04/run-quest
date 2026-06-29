@@ -146,7 +146,7 @@ export default function WeeklyChallenge() {
   const progress = Math.round(Math.min(challenge?.progression ?? 0, 1) * 100);
   const canFinish = !!challenge?._links?.finish;
   const visibleWeeklyChallenges = weeklyChallenges.length > 0
-    ? weeklyChallenges.slice(0, 5)
+    ? weeklyChallenges.slice(0, 5).reverse()
     : challenge ? [challenge] : [];
   const canGoToPreviousHistoryPage = historyPage > 1;
   const canGoToNextHistoryPage = historyPage < historyTotalPages;
