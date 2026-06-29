@@ -126,7 +126,7 @@ export default function WeeklyChallenge() {
             </h2>
 
             <p className="text-gray-400 text-sm mb-6">
-              Complete weekly goals to earn extra progress while you move through your battles.
+              Complete weekly goals to keep your momentum between battles.
             </p>
 
             <div className="bg-[#111827] rounded-xl p-6 border border-white/10">
@@ -146,7 +146,7 @@ export default function WeeklyChallenge() {
                 </span>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-4 mb-6">
+              <div className="grid sm:grid-cols-2 gap-4 mb-6">
                 <div className="rounded-lg bg-darkSurface p-4 border border-white/5">
                   <p className="text-gray-400 text-xs">Goal</p>
                   <p className="text-lg font-semibold mt-1">{formatBattleGoal(challenge)}</p>
@@ -155,11 +155,6 @@ export default function WeeklyChallenge() {
                 <div className="rounded-lg bg-darkSurface p-4 border border-white/5">
                   <p className="text-gray-400 text-xs">Focus</p>
                   <p className="text-lg font-semibold mt-1">Consistency</p>
-                </div>
-
-                <div className="rounded-lg bg-darkSurface p-4 border border-white/5">
-                  <p className="text-gray-400 text-xs">Reward</p>
-                  <p className="text-lg font-semibold mt-1">Bonus Progress</p>
                 </div>
               </div>
 
@@ -215,16 +210,6 @@ export default function WeeklyChallenge() {
 
               <p className="text-gray-400 text-sm mt-3">
                 The weekly challenge resets at the end of the week.
-              </p>
-            </div>
-
-            <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
-              <h2 className="text-2xl font-semibold mb-4">
-                Reward
-              </h2>
-
-              <p className="text-gray-300 text-sm">
-                Weekly challenges give bonus progress, but they are not required to defeat the boss.
               </p>
             </div>
           </div>
