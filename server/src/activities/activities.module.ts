@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
 import {TypeOrmModule} from "@nestjs/typeorm";
@@ -8,12 +8,14 @@ import {Character} from "../characters/entities/character.entity";
 import { Battle } from '../battles/entities/battle.entity';
 import {BattlesModule} from "../battles/battles.module";
 import {ChallengesModule} from "../challenges/challenges.module";
+import { StravaModule } from '../integrations/strava/strava.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([Activity, User, Character, Battle]),
         BattlesModule,
         ChallengesModule,
+        forwardRef(() => StravaModule),
     ],
     controllers: [ActivitiesController],
     providers: [ActivitiesService],

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { StravaController } from './strava.controller';
@@ -18,7 +18,7 @@ import { CharactersModule } from 'src/characters/characters.module';
       maxRedirects: 5,
     }),
     TypeOrmModule.forFeature([RefreshToken, User, Activity]),
-    ActivitiesModule,
+    forwardRef(() => ActivitiesModule),
     BattlesModule,
     CharactersModule,
   ],
