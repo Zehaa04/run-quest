@@ -35,6 +35,8 @@ tags:
     description: Kämpfe im RPG-Spielablauf
   - name: Challenges
     description: Einzelne Herausforderungen innerhalb eines Battles
+  - name: WeeklyChallenges
+    description: Wöchentliche Herausforderungen des Benutzers
   - name: Roadmaps
     description: Fortschritts-Roadmap eines Charakters
   - name: Monsters
@@ -739,6 +741,175 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           description: Vorbedingungen nicht erfüllt (z.B. keine passende Aktivität vorhanden)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+
+  # ─────────────────────────────────────────────
+  # WEEKLY CHALLENGES
+  # ─────────────────────────────────────────────
+
+  /weekly_challenges:
+    get:
+      tags: [WeeklyChallenges]
+      summary: Aktuelle Weekly Challenge abrufen
+      description: Gibt die aktuelle Weekly Challenge des authentifizierten Benutzers zurück. Falls für die aktuelle Woche noch keine existiert, wird sie erstellt.
+      operationId: findCurrentWeeklyChallenge
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Aktuelle Weekly-Challenge-Ressource
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Weekly Challenge nicht gefunden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /weekly_challenges/history:
+    get:
+      tags: [WeeklyChallenges]
+      summary: Weekly-Challenge-Historie abrufen
+      operationId: findRecentWeeklyChallenges
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Paginierte Liste der Weekly Challenges des Benutzers
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeCollection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /weekly_challenges/{id}:
+    get:
+      tags: [WeeklyChallenges]
+      summary: Weekly Challenge abrufen
+      operationId: findOneWeeklyChallenge
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Weekly-Challenge-Ressource
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Weekly Challenge nicht gefunden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /weekly_challenges/{id}/status:
+    get:
+      tags: [WeeklyChallenges]
+      summary: Status einer Weekly Challenge prüfen
+      operationId: getWeeklyChallengeStatus
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Weekly-Challenge-Status mit optionalem finish-Link
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeStatusResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Weekly Challenge nicht gefunden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /weekly_challenges/{id}/finish:
+    post:
+      tags: [WeeklyChallenges]
+      summary: Weekly Challenge abschließen
+      description: Schließt die Weekly Challenge ab, wenn genügend Battles in der aktuellen Woche abgeschlossen wurden.
+      operationId: finishWeeklyChallenge
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Weekly Challenge erfolgreich abgeschlossen
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Weekly Challenge nicht gefunden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Vorbedingungen nicht erfüllt (z.B. nicht genug Battles abgeschlossen oder bereits abgeschlossen)
           content:
             application/problem+json:
               schema:
@@ -1848,6 +2019,111 @@ components:
             self:
               $ref: "#/components/schemas/HalLink"
             challenge:
+              $ref: "#/components/schemas/HalLink"
+            finish:
+              description: Nur vorhanden wenn canFinish = true
+              $ref: "#/components/schemas/HalLink"
+
+
+    # ── Weekly Challenges ────────────────────────
+
+    WeeklyChallenge:
+      type: object
+      properties:
+        id:
+          type: integer
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+        description:
+          type: string
+        category:
+          type: string
+          enum: [battle]
+          description: Typ der Weekly Challenge. Aktuell wird nur "Erfuelle X Battles" unterstuetzt.
+          example: battle
+        progression:
+          type: number
+          minimum: 0
+          maximum: 1
+        target_battles:
+          type: integer
+        completed_battles:
+          type: integer
+        finished:
+          type: boolean
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    WeeklyChallengeResource:
+      allOf:
+        - $ref: "#/components/schemas/WeeklyChallenge"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                current:
+                  $ref: "#/components/schemas/HalLink"
+                status:
+                  $ref: "#/components/schemas/HalLink"
+                finish:
+                  description: Nur vorhanden wenn Weekly Challenge abschließbar ist
+                  $ref: "#/components/schemas/HalLink"
+
+    WeeklyChallengeCollection:
+      type: object
+      properties:
+        weekly_challenges:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeeklyChallengeResource"
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+
+    WeeklyChallengeStatusResource:
+      type: object
+      properties:
+        canFinish:
+          type: boolean
+          description: Ob der Benutzer die Weekly Challenge aktuell abschließen kann
+        finished:
+          type: boolean
+        progression:
+          type: number
+          minimum: 0
+          maximum: 1
+        target_battles:
+          type: integer
+        completed_battles:
+          type: integer
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            weeklyChallenge:
+              $ref: "#/components/schemas/HalLink"
+            current:
               $ref: "#/components/schemas/HalLink"
             finish:
               description: Nur vorhanden wenn canFinish = true
