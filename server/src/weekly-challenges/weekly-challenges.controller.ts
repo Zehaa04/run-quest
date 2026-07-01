@@ -49,6 +49,24 @@ export class WeeklyChallengesController {
     };
   }
 
+  @Get('summary')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  async getSummary(@Req() req: AuthenticatedRequest) {
+    const finishedCount = await this.weeklyChallengesService.countFinishedWeeklyChallenges(req.user.id);
+
+    return toResource(
+      {
+        finished_count: finishedCount,
+      },
+      {
+        self: '/weekly_challenges/summary',
+        current: '/weekly_challenges',
+        history: '/weekly_challenges/history',
+      },
+    );
+  }
+
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @Header('Cache-Control', 'no-store')
@@ -115,20 +133,6 @@ export class WeeklyChallengesController {
       completed_battles: challenge.completed_battles,
       finished: challenge.finished,
       finished_at: challenge.finished_at,
-      used_activity_id: challenge.used_activity_id,
-      used_activity_name: challenge.used_activity_name,
-      used_activity_date: challenge.used_activity_date,
-      used_activity_value: challenge.used_activity_value,
-      athlete_count: challenge.athlete_count,
-      start_date_local: challenge.start_date_local,
-      distance: challenge.distance,
-      moving_time: challenge.moving_time,
-      total_elevation_gain: challenge.total_elevation_gain,
-      average_speed: challenge.average_speed,
-      max_speed: challenge.max_speed,
-      average_cadence: challenge.average_cadence,
-      average_heartrate: challenge.average_heartrate,
-      max_heartrate: challenge.max_heartrate,
       created_at: challenge.created_at,
       updated_at: challenge.updated_at,
     };

@@ -45,48 +45,6 @@ export class WeeklyChallenge {
   @Column({ type: 'timestamp', nullable: true })
   finished_at!: Date | null;
 
-  @Column({ type: 'bigint', nullable: true })
-  used_activity_id!: string | null;
-
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  used_activity_name!: string | null;
-
-  @Column({ type: 'timestamp', nullable: true })
-  used_activity_date!: Date | null;
-
-  @Column({ type: 'float', nullable: true })
-  used_activity_value!: number | null;
-
-  @Column({ type: 'int', nullable: true })
-  athlete_count!: number | null;
-
-  @Column({ type: 'time', nullable: true })
-  start_date_local!: string | null;
-
-  @Column({ type: 'float', nullable: true })
-  distance!: number | null;
-
-  @Column({ type: 'int', nullable: true })
-  moving_time!: number | null;
-
-  @Column({ type: 'float', nullable: true })
-  total_elevation_gain!: number | null;
-
-  @Column({ type: 'float', nullable: true })
-  average_speed!: number | null;
-
-  @Column({ type: 'float', nullable: true })
-  max_speed!: number | null;
-
-  @Column({ type: 'float', nullable: true })
-  average_cadence!: number | null;
-
-  @Column({ type: 'float', nullable: true })
-  average_heartrate!: number | null;
-
-  @Column({ type: 'float', nullable: true })
-  max_heartrate!: number | null;
-
   @CreateDateColumn()
   created_at!: Date;
 

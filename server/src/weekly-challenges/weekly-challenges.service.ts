@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnprocessableEntityException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/auth/entities/user.entity';
 import { Battle } from 'src/battles/entities/battle.entity';
@@ -30,6 +30,15 @@ export class WeeklyChallengesService {
     return this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
   }
 
+  async countFinishedWeeklyChallenges(userId: number): Promise<number> {
+    return this.weeklyChallengeRepository.count({
+      where: {
+        user: { id: userId },
+        finished: true,
+      },
+    });
+  }
+
   async findRecent(
     userId: number,
     page = 1,
@@ -57,15 +66,16 @@ export class WeeklyChallengesService {
 
   async findOne(userId: number, weeklyChallengeId: number): Promise<WeeklyChallenge> {
     const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
-      where: {
-        id: weeklyChallengeId,
-        user: { id: userId },
-      },
+      where: { id: weeklyChallengeId },
       relations: ['user'],
     });
 
     if (!weeklyChallenge) {
       throw new NotFoundException('Weekly challenge ' + weeklyChallengeId + ' not found');
+    }
+
+    if (weeklyChallenge.user.id !== userId) {
+      throw new ForbiddenException('No access to weekly challenge ' + weeklyChallengeId);
     }
 
     const { weekStart, weekEnd } = this.getCurrentWeekWindow();
@@ -86,7 +96,6 @@ export class WeeklyChallengesService {
     const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
       where: {
         id: weeklyChallengeId,
-        user: { id: userId },
         week_start: this.toDateString(weekStart),
       },
       relations: ['user'],
@@ -94,6 +103,10 @@ export class WeeklyChallengesService {
 
     if (!weeklyChallenge) {
       throw new NotFoundException('Weekly challenge ' + weeklyChallengeId + ' not found');
+    }
+
+    if (weeklyChallenge.user.id !== userId) {
+      throw new ForbiddenException('No access to weekly challenge ' + weeklyChallengeId);
     }
 
     if (weeklyChallenge.category !== 'battle') {
@@ -303,4 +316,5 @@ export class WeeklyChallengesService {
 
     return year + '-' + month + '-' + day;
   }
+
 }

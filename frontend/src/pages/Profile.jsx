@@ -12,6 +12,73 @@ const characterImages = Object.fromEntries(
   ])
 );
 
+const rankImageModules = import.meta.glob("../assets/badges/rank_*.png", {
+  eager: true,
+  import: "default",
+});
+const rankImages = Object.fromEntries(
+  Object.entries(rankImageModules).map(([path, src]) => [
+    path.split("/").pop(),
+    src,
+  ])
+);
+
+const WEEKLY_CHALLENGE_MILESTONES = [
+  [1, 1],
+  [3, 2],
+  [5, 3],
+  [10, 4],
+  [15, 5],
+  [20, 6],
+  [30, 7],
+  [40, 8],
+  [50, 9],
+  [75, 10],
+  [100, 11],
+  [125, 12],
+  [150, 13],
+  [175, 14],
+  [200, 15],
+  [250, 16],
+  [300, 17],
+  [350, 18],
+  [400, 19],
+  [450, 20],
+  [500, 21],
+  [600, 22],
+  [700, 23],
+  [800, 24],
+  [1000, 25],
+];
+
+const WEEKLY_RANK_NAMES = {
+  1: "Kupfer I",
+  2: "Kupfer II",
+  3: "Kupfer III",
+  4: "Bronze I",
+  5: "Bronze II",
+  6: "Bronze III",
+  7: "Eisen I",
+  8: "Eisen II",
+  9: "Eisen III",
+  10: "Stahl I",
+  11: "Stahl II",
+  12: "Stahl III",
+  13: "Mithril I",
+  14: "Mithril II",
+  15: "Mithril III",
+  16: "Kristall I",
+  17: "Kristall II",
+  18: "Kristall III",
+  19: "Drachen I",
+  20: "Drachen II",
+  21: "Drachen III",
+  22: "Astral I",
+  23: "Astral II",
+  24: "Astral III",
+  25: "Unsterblicher Gott",
+};
+
 export default function Profile() {
   const [user, setUser] = useState(null);
   const [characters, setCharacters] = useState([]);
@@ -21,14 +88,16 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [integrationStatus, setIntegrationStatus] = useState(null);
+  const [weeklyChallengeSummary, setWeeklyChallengeSummary] = useState({ finished_count: 0 });
 
   useEffect(() => {
     async function loadProfile() {
       try {
-        const [userData, characterData, stravaStatus] = await Promise.all([
+        const [userData, characterData, stravaStatus, weeklySummary] = await Promise.all([
           apiFetchJson("/users/me"),
           apiFetchJson("/characters"),
           apiFetchJson("/integrations/status"),
+          apiFetchJson("/weekly_challenges/summary"),
         ]);
 
         const characters = characterData._embedded?.characters ?? [];
@@ -45,6 +114,7 @@ export default function Profile() {
         setStoryline(battles);
         setStravaConnected(Boolean(stravaStatus.connected));
         setStravaUrl(stravaStatus.connectUrl || "");
+        setWeeklyChallengeSummary(weeklySummary || { finished_count: 0 });
 
         const params = new URLSearchParams(window.location.search);
         const response = params.get("integration_response");
@@ -88,6 +158,7 @@ export default function Profile() {
 
   const finishedBattles = storyline.filter((battle) => battle.finished).length;
   const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.email || "Unknown";
+  const weeklyBadge = getWeeklyChallengeBadge(weeklyChallengeSummary.finished_count || 0);
 
   async function handleDisconnectStrava() {
     try {
@@ -184,6 +255,8 @@ export default function Profile() {
                 </div>
               </div>
 
+              <WeeklyChallengeBadge badge={weeklyBadge} />
+
               <div className="bg-darkSurface rounded-2xl p-8 shadow-lg">
                 <h2 className="text-2xl font-semibold mb-2">
                   Game Progress
@@ -278,6 +351,83 @@ export default function Profile() {
 }
 
 
+
+function WeeklyChallengeBadge({ badge }) {
+  const currentImage = getRankImage(badge.rank);
+
+  return (
+    <div className="bg-darkSurface rounded-2xl p-8 shadow-lg">
+      <div className="flex flex-col md:flex-row md:items-center gap-6">
+        <div className="w-28 h-28 shrink-0 rounded-2xl bg-[#111827] border border-white/10 flex items-center justify-center overflow-hidden">
+          {currentImage ? (
+            <img
+              src={currentImage}
+              alt={badge.rankName}
+              className="w-full h-full object-contain p-3"
+            />
+          ) : (
+            <span className="text-3xl font-bold text-primary">{badge.rank || "-"}</span>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="text-gray-400 text-sm">Weekly Challenge Badge</p>
+          <h2 className="text-2xl font-semibold mt-1">{badge.rankName}</h2>
+          <p className="text-gray-400 text-sm mt-2">
+            {badge.finishedCount} finished weekly challenges
+          </p>
+
+          <div className="mt-5">
+            <div className="flex justify-between text-sm mb-2">
+              <span className="text-gray-400">{badge.nextLabel}</span>
+              <span className="font-semibold">{badge.progressLabel}</span>
+            </div>
+            <div className="h-3 bg-[#111827] rounded-full overflow-hidden border border-white/10">
+              <div
+                className="h-full bg-primary transition-all duration-500"
+                style={{ width: badge.progressPercent + "%" }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-3 mt-6">
+        {WEEKLY_CHALLENGE_MILESTONES.map(([required, rank]) => (
+          <RankBadgeTile
+            key={rank}
+            rank={rank}
+            required={required}
+            unlocked={badge.finishedCount >= required}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RankBadgeTile({ rank, required, unlocked }) {
+  const image = getRankImage(rank);
+  const className = "aspect-square rounded-lg border flex items-center justify-center bg-[#111827] overflow-hidden "
+    + (unlocked ? "border-primary/60" : "border-white/10 opacity-35 grayscale");
+
+  return (
+    <div
+      className={className}
+      title={WEEKLY_RANK_NAMES[rank] + " - " + required + " weekly challenges"}
+    >
+      {image ? (
+        <img
+          src={image}
+          alt={WEEKLY_RANK_NAMES[rank]}
+          className="w-full h-full object-contain p-1.5"
+        />
+      ) : (
+        <span className="text-xs font-semibold">{rank}</span>
+      )}
+    </div>
+  );
+}
 function InfoCard({ label, value }) {
   return (
     <div className="bg-[#111827] rounded-xl p-5 border border-white/10">
@@ -306,6 +456,47 @@ function StatusRow({ label, value }) {
   );
 }
 
+
+function getWeeklyChallengeBadge(finishedCount) {
+  const count = Number(finishedCount) || 0;
+  let current = null;
+  let next = WEEKLY_CHALLENGE_MILESTONES[0];
+
+  for (const milestone of WEEKLY_CHALLENGE_MILESTONES) {
+    if (count >= milestone[0]) {
+      current = milestone;
+      next = null;
+    } else {
+      next = milestone;
+      break;
+    }
+  }
+
+  const rank = current?.[1] ?? 0;
+  const rankName = rank > 0 ? WEEKLY_RANK_NAMES[rank] : "Noch kein Badge";
+  const currentRequired = current?.[0] ?? 0;
+  const nextRequired = next?.[0] ?? currentRequired;
+  const progressRange = Math.max(1, nextRequired - currentRequired);
+  const progressValue = next ? Math.max(0, count - currentRequired) : progressRange;
+  const progressPercent = Math.min(100, Math.round((progressValue / progressRange) * 100));
+
+  return {
+    finishedCount: count,
+    rank,
+    rankName,
+    nextLabel: next ? "Next: " + WEEKLY_RANK_NAMES[next[1]] : "Maximum rank reached",
+    progressLabel: next ? count + " / " + nextRequired : count + " / " + currentRequired,
+    progressPercent,
+  };
+}
+
+function getRankImage(rank) {
+  if (!rank) {
+    return null;
+  }
+
+  return rankImages["rank_" + rank + ".png"] || null;
+}
 function getFinishedChallengeValue(challenge, field) {
   if (challenge[field] == null) {
     return 0;
