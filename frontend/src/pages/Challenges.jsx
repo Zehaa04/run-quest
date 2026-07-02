@@ -295,7 +295,18 @@ export default function Challenges() {
             )}
 
             {!loading && !error && !battle && (
-                <p className="text-gray-400">No active battle found.</p>
+                <div className="bg-darkSurface rounded-2xl p-8 shadow-lg text-center">
+                    <h2 className="text-2xl font-semibold mb-2">No Active Battle</h2>
+                    <p className="text-gray-400 text-sm mb-6">
+                        Finish your current roadmap level to unlock challenges.
+                    </p>
+                    <Link
+                        to="/roadmap"
+                        className="inline-block bg-primary hover:bg-primaryDark px-6 py-3 rounded-lg text-sm font-semibold transition"
+                    >
+                        View Roadmap
+                    </Link>
+                </div>
             )}
         </main>
     );

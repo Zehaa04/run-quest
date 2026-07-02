@@ -37,61 +37,70 @@ export default function Characters() {
     const inactiveCharacters = characters.filter((c) => !c.active);
 
     return (
-                <main className="flex-1 p-8">
-                    <div className="flex justify-between items-start mb-10">
-                        <div>
-                            <p className="text-textSecondary text-sm">
-                                Home / Characters
-                            </p>
-                            <h1 className="text-5xl font-bold mt-2">
-                                Characters
-                            </h1>
+        <main className="flex-1 p-8">
+            <div className="flex justify-between items-start mb-10">
+                <div>
+                    <p className="text-textSecondary text-sm">
+                        Home / Characters
+                    </p>
+                    <h1 className="text-5xl font-bold mt-2">
+                        Characters
+                    </h1>
+                </div>
+
+                <Link
+                    to="/characters/new"
+                    className="bg-primary hover:bg-primaryDark px-4 py-2 rounded-lg text-sm font-medium transition"
+                >
+                    Create Character
+                </Link>
+            </div>
+
+            {loading && <p className="text-gray-400">Loading characters...</p>}
+            {error && <p className="text-red-400">{error}</p>}
+
+            {!loading && !error && (
+                <>
+                    {activeCharacter ? (
+                        <div className="mb-10">
+                            <h2 className="text-accent font-semibold mb-4 uppercase tracking-wide">
+                                Active Character
+                            </h2>
+                            <ActiveCharacterCard character={activeCharacter} />
                         </div>
-
-                        <Link
-                            to="/characters/new"
-                            className="bg-primary hover:bg-primaryDark px-4 py-2 rounded-lg text-sm font-medium transition"
-                        >
-                            Create Character
-                        </Link>
-                    </div>
-
-                    {loading && <p className="text-gray-400">Loading characters...</p>}
-                    {error && <p className="text-red-400">{error}</p>}
-
-                    {!loading && !error && (
-                        <>
-                            {activeCharacter ? (
-                                <div className="mb-10">
-                                    <h2 className="text-accent font-semibold mb-4 uppercase tracking-wide">
-                                        Active Character
-                                    </h2>
-                                    <ActiveCharacterCard character={activeCharacter} />
-                                </div>
-                            ) : (
-                                <p className="text-gray-400 mb-10">
-                                    No active character yet.
-                                </p>
-                            )}
-
-                            {inactiveCharacters.length > 0 && (
-                                <div>
-                                    <h2 className="text-accent font-semibold mb-4 uppercase tracking-wide">
-                                        Other Characters
-                                    </h2>
-                                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {inactiveCharacters.map((character) => (
-                                            <CharacterCard
-                                                key={character.id}
-                                                character={character}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </>
+                    ) : (
+                        <div className="bg-darkSurface rounded-2xl p-8 shadow-lg text-center mb-10">
+                            <h2 className="text-2xl font-semibold mb-2">No Active Character</h2>
+                            <p className="text-gray-400 text-sm mb-6">
+                                Create your first character to start your adventure.
+                            </p>
+                            <Link
+                                to="/characters/new"
+                                className="inline-block bg-primary hover:bg-primaryDark px-6 py-3 rounded-lg text-sm font-semibold transition"
+                            >
+                                Create Character
+                            </Link>
+                        </div>
                     )}
-                </main>
+
+                    {inactiveCharacters.length > 0 && (
+                        <div>
+                            <h2 className="text-accent font-semibold mb-4 uppercase tracking-wide">
+                                Other Characters
+                            </h2>
+                            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {inactiveCharacters.map((character) => (
+                                    <CharacterCard
+                                        key={character.id}
+                                        character={character}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+        </main>
     );
 }
 
