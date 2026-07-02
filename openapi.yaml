@@ -416,47 +416,47 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
     patch:
-    tags: [Activities]
-    summary: Aktivität aktualisieren (Metadaten)
-    description: |
-      Aktualisiert Metadaten einer Aktivität (Name, Beschreibung, Typ, Privatsphäre, Ausrüstung).
-      
-      Änderungen werden sowohl lokal als auch auf Strava synchronisiert.
-      Bei fehlgeschlagener Strava-Synchronisation wird die lokale Änderung trotzdem gespeichert.
-      Die Response enthält dann `stravaSynced: false` und Details zum Fehler.
-    operationId: updateActivity
-    security:
-      - BearerAuth: []
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-        description: Aktivitäts-ID (bigint als String)
-    requestBody:
-      required: true
-      content:
-        application/json:
+      tags: [Activities]
+      summary: Aktivität aktualisieren (Metadaten)
+      description: |
+        Aktualisiert Metadaten einer Aktivität (Name, Beschreibung, Typ, Privatsphäre, Ausrüstung).
+
+        Änderungen werden sowohl lokal als auch auf Strava synchronisiert.
+        Bei fehlgeschlagener Strava-Synchronisation wird die lokale Änderung trotzdem gespeichert.
+        Die Response enthält dann `stravaSynced: false` und Details zum Fehler.
+      operationId: updateActivity
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
           schema:
-            $ref: "#/components/schemas/PatchActivityRequest"
-    responses:
-      "200":
-        description: Aktivität erfolgreich aktualisiert
+            type: string
+          description: Aktivitäts-ID (bigint als String)
+      requestBody:
+        required: true
         content:
-          application/hal+json:
+          application/json:
             schema:
-              $ref: "#/components/schemas/ActivityUpdateResource"
-      "400":
-        $ref: "#/components/responses/BadRequest"
-      "401":
-        $ref: "#/components/responses/Unauthorized"
-      "404":
-        description: Aktivität nicht gefunden oder keine Zugriffsberechtigung
-        content:
-          application/problem+json:
-            schema:
-              $ref: "#/components/schemas/ProblemDetails"
+              $ref: "#/components/schemas/PatchActivityRequest"
+      responses:
+        "200":
+          description: Aktivität erfolgreich aktualisiert
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/ActivityUpdateResource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Aktivität nicht gefunden oder keine Zugriffsberechtigung
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 
   /activities/{id}/metrics:
     patch:
@@ -1520,11 +1520,11 @@ components:
           nullable: true
         picture:
           type: string
-          nullable: truestrava_id
-        athlete_level:
+          nullable: true
+        strava_id:
           type: integer
           nullable: true
-        activity_pro:
+        athlete_level:
           type: integer
           nullable: true
         created_at:
@@ -1760,54 +1760,39 @@ components:
               $ref: "#/components/schemas/HalLink"
 
     PatchActivityRequest:
-    type: object
-    properties:
-      name:
-        type: string
-        description: Neuer Name der Aktivität
-        example: "Morning Run"
-      description:
-        type: string
-        description: Neue Beschreibung der Aktivität
-        example: "A great morning run in the park"
-      type:
-        type: string
-        description: Aktivitätstyp
-        enum: [Run, Ride, Swim, Walk, Hike]
-      private:
-        type: boolean
-        description: Privatsphäre-Einstellung
-      gear_id:
-        type: string
-        description: Ausrüstungs-ID
+      type: object
+      properties:
+        name:
+          type: string
+          description: Neuer Name der Aktivität
+          example: "Morning Run"
+        description:
+          type: string
+          description: Neue Beschreibung der Aktivität
+          example: "A great morning run in the park"
+        type:
+          type: string
+          description: Aktivitätstyp
+          enum: [Run, Ride, Swim, Walk, Hike]
+        private:
+          type: boolean
+          description: Privatsphäre-Einstellung
+        gear_id:
+          type: string
+          description: Ausrüstungs-ID
 
-  ActivityUpdateResource:
-    type: object
-    properties:
-      message:
-        type: string
-        example: Activity updated successfully
-      activity:
-        $ref: "#/components/schemas/Activity"
-      stravaSynced:
-        type: boolean
-        description: Ob die Änderung an Strava synchronisiert wurde
-      stravaError:
-        type: object
-        nullable: true
-        properties:
-          message:
-            type: string
-          status:
-            type: integer
-        description: Fehlerdetails bei fehlgeschlagener Strava-Synchronisation
-      _links:
-        type: object
-        properties:
-          self:
-            $ref: "#/components/schemas/HalLink"
-          collection:
-            $ref: "#/components/schemas/HalLink"
+    UpdateActivityMetricsRequest:
+      type: object
+      properties:
+        distance:
+          type: number
+          minimum: 0
+        moving_time:
+          type: number
+          minimum: 0
+        total_elevation_gain:
+          type: number
+          minimum: 0
 
     ActivityUpdateResource:
       type: object
@@ -1820,6 +1805,15 @@ components:
         stravaSynced:
           type: boolean
           description: Ob die Änderung an Strava synchronisiert wurde
+        stravaError:
+          type: object
+          nullable: true
+          properties:
+            message:
+              type: string
+            status:
+              type: integer
+          description: Fehlerdetails bei fehlgeschlagener Strava-Synchronisation
         _links:
           type: object
           properties:
@@ -2023,7 +2017,6 @@ components:
             finish:
               description: Nur vorhanden wenn canFinish = true
               $ref: "#/components/schemas/HalLink"
-
 
     # ── Weekly Challenges ────────────────────────
 
@@ -2237,8 +2230,6 @@ components:
         _links:
           type: object
           properties:
-            self:
-              $ref: "#/components/schemas/HalLink"
             collection:
               $ref: "#/components/schemas/HalLink"
             dndApi:
@@ -2350,7 +2341,7 @@ components:
           properties:
             self:
               $ref: "#/components/schemas/HalLink"
-            googleLogin:
+            login:
               $ref: "#/components/schemas/HalLink"
             monsters:
               $ref: "#/components/schemas/HalLink"
@@ -2363,4 +2354,6 @@ components:
             characters:
               $ref: "#/components/schemas/HalLink"
             activities:
+              $ref: "#/components/schemas/HalLink"
+            weeklychallenges:
               $ref: "#/components/schemas/HalLink"

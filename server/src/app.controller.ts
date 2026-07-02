@@ -11,7 +11,7 @@ export class AppController {
           { message: this.appService.getHello() },
           {
               self: '/',
-              googleLogin: { href: '/auth/google/token', method: 'POST' },
+              login: { href: '/auth/token', method: 'POST' },
               monsters: '/monsters',
               races: '/races',
               classes: '/classes',

@@ -24,7 +24,7 @@ export class UsersController {
       self: '/users/me',
       characters: '/characters',
       activities: '/activities',
-      stravaStatus: '/integrations/strava/status',
+      stravaStatus: '/integrations/status',
     });
   }
 

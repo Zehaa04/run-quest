@@ -1,6 +1,5 @@
 import { 
-  Controller, Get, Param, Post, Query, Req, UseGuards, Header, 
-  Patch, Body, UnauthorizedException, HttpException, HttpStatus
+  Controller, Get, Param, Post, Query, Req, UseGuards, Header, Patch, Body, HttpException
 } from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard';
@@ -44,7 +43,7 @@ export class ActivitiesController {
         self: `/activities?page=${result.page}&limit=${result.limit}`,
         next: result.page < totalPages ? `/activities?page=${result.page + 1}&limit=${result.limit}` : undefined,
         prev: result.page > 1 ? `/activities?page=${result.page - 1}&limit=${result.limit}` : undefined,
-        stravaSync: { href: '/integrations/strava/synchronizations', method: 'POST' },
+        stravaSync: { href: '/integrations/synchronizations', method: 'POST' },
       },
     );
   }

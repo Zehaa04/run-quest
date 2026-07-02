@@ -19,7 +19,6 @@ export class ClassesController {
                 total: classes.count,
                 _embedded: {
                     classes: (classes.results || []).map((item: any) => toResource(item, {
-                        self: `/classes/${item.index}`,
                         collection: '/classes',
                         dndApi: item.url,
                     })),
