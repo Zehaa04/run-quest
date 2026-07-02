@@ -267,12 +267,10 @@ paths:
                 $ref: "#/components/schemas/CharacterResource"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
-          description: Charakter nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetails"
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -304,12 +302,10 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
-          description: Charakter nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetails"
+          $ref: "#/components/responses/NotFound"
         "409":
           description: Charakter ist bereits aktiv
           content:
@@ -332,12 +328,10 @@ paths:
           description: Charakter erfolgreich gelöscht
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
-          description: Charakter nicht gefunden oder keine Zugriffsberechtigung (verhindert Information Leakage)
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetails"
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -1353,8 +1347,8 @@ components:
           example:
             title: FORBIDDEN
             status: 403
-            detail: "Not available in production"
-            instance: "/activities/seed"
+            detail: "Access denied"
+            instance: "/characters/99"
 
     NotFound:
       description: Ressource nicht gefunden

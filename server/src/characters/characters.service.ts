@@ -1,4 +1,10 @@
-import {ConflictException, Injectable, InternalServerErrorException, NotFoundException} from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException
+} from '@nestjs/common';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -62,28 +68,27 @@ export class CharactersService {
 
   async findOne(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId, user: { id: userId } },
+      where: { id: characterId },
       relations: ['roadmap', 'roadmap.current_battle']
     });
 
-    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
+    if (!character) throw new NotFoundException(`Character not found`);
+    if (character.user.id !== userId) throw new ForbiddenException(`Access denied`);
 
-    return {
-      ...character,
-      roadmap_level: character.roadmap?.current_battle?.level ?? null,
-    };
+    return { ...character, roadmap_level: character.roadmap?.current_battle?.level ?? null };
   }
 
   async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
+    const character = await this.characterRepository.findOne({
+      where: { id: characterId }
+    });
+
+    if (!character) throw new NotFoundException(`Character not found`);
+    if (character.user.id !== userId) throw new ForbiddenException(`Access denied`);
+
     if (updateCharacterDto.active === true) {
       return this.activate(userId, characterId);
     }
-
-    const character = await this.characterRepository.findOne({
-      where: { id: characterId, user: { id: userId } }
-    });
-
-    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
 
     if (updateCharacterDto.name) character.name = updateCharacterDto.name;
     if (updateCharacterDto.sex) character.sex = updateCharacterDto.sex;
@@ -97,10 +102,11 @@ export class CharactersService {
 
   async remove(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId, user: { id: userId } }
+      where: { id: characterId }
     });
 
-    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
+    if (!character) throw new NotFoundException(`Character not found`);
+    if (character.user.id !== userId) throw new ForbiddenException(`Access denied`);
 
     await this.characterRepository.remove(character);
     await this.ensureActiveCharacter(userId);
@@ -108,12 +114,12 @@ export class CharactersService {
 
   async activate(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId, user: { id: userId } }
+      where: { id: characterId }
     });
 
-    if (character?.active === true) throw new ConflictException('Character is already active');
-
-    if (!character) throw new NotFoundException(`Character ${characterId} not found`);
+    if (!character) throw new NotFoundException(`Character not found`);
+    if (character.user.id !== userId) throw new ForbiddenException(`Access denied`);
+    if (character.active) throw new ConflictException('Character is already active');
 
     await this.characterRepository.update(
         { user: { id: userId } },
