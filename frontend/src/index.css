@@ -4,5 +4,9 @@
 
 #root {
   min-height: 100vh;
-  background: url('/hero.png') center/cover no-repeat;
+  background: #0f172a;
+}
+
+html {
+  scroll-behavior: smooth;
 }
