@@ -1,4 +1,11 @@
-import {HttpException, HttpStatus, Injectable} from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException
+} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
@@ -266,23 +273,14 @@ export class StravaService {
         const errorMessage = errorData?.message || axiosError.message || 'Unknown error';
                 
         if (axiosError.response?.status === 403) {
-          throw new HttpException(
-            'Not authorized to update this activity on Strava. Please ensure you have the required permissions.',
-            HttpStatus.FORBIDDEN
-          );
+          throw new ForbiddenException('Not authorized to update this activity on Strava. Please ensure you have the required permissions.');
         }
         
         if (axiosError.response?.status === 404) {
-          throw new HttpException(
-            `Activity ${activityId} not found on Strava`,
-            HttpStatus.NOT_FOUND
-          );
+          throw new NotFoundException(`Activity ${activityId} not found on Strava`);
         }
-        
-        throw new HttpException(
-          `Failed to update activity on Strava: ${errorMessage}`,
-          HttpStatus.INTERNAL_SERVER_ERROR
-        );
+
+        throw new InternalServerErrorException(`Failed to update activity on Strava: ${errorMessage}`);
       }
     });
   }
@@ -300,10 +298,7 @@ export class StravaService {
       } catch (error) {
         const axiosError = error as AxiosError;
         if (axiosError.response?.status === 404) {
-          throw new HttpException(
-            `Activity ${activityId} not found on Strava`,
-            HttpStatus.NOT_FOUND
-          );
+          throw new NotFoundException(`Activity ${activityId} not found on Strava`);
         }
         throw error;
       }

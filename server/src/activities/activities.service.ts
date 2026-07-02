@@ -40,7 +40,8 @@ export class ActivitiesService {
 
   async findOne(userId: number, id: string): Promise<ActivityResponse> {
     const activity = await this.activityRepository.findOne({
-      where: { id }
+      where: { id },
+      relations: ['user']
     });
     if (!activity) {
       throw new NotFoundException(`Activity not found`);
@@ -206,7 +207,8 @@ export class ActivitiesService {
 
   async update(id: number | string, userId: number, updateData: any): Promise<Activity> {
     const activity = await this.activityRepository.findOne({
-      where: { id: String(id) }
+      where: { id: String(id) },
+      relations: ['user']
     });
     if (!activity) {
       throw new NotFoundException(`Activity not found`);

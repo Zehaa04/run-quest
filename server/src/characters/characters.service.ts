@@ -69,9 +69,8 @@ export class CharactersService {
   async findOne(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
       where: { id: characterId },
-      relations: ['roadmap', 'roadmap.current_battle']
+      relations: ['roadmap', 'user', 'roadmap.current_battle']
     });
-
     if (!character) throw new NotFoundException(`Character not found`);
     if (character.user.id !== userId) throw new ForbiddenException(`Access denied`);
 
@@ -80,7 +79,8 @@ export class CharactersService {
 
   async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId }
+      where: { id: characterId },
+      relations: ['user']
     });
 
     if (!character) throw new NotFoundException(`Character not found`);
@@ -102,7 +102,8 @@ export class CharactersService {
 
   async remove(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId }
+      where: { id: characterId },
+      relations: ['user']
     });
 
     if (!character) throw new NotFoundException(`Character not found`);
@@ -114,7 +115,8 @@ export class CharactersService {
 
   async activate(userId: number, characterId: number) {
     const character = await this.characterRepository.findOne({
-      where: { id: characterId }
+      where: { id: characterId },
+      relations: ['user']
     });
 
     if (!character) throw new NotFoundException(`Character not found`);
