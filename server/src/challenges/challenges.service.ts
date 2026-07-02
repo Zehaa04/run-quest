@@ -1,4 +1,4 @@
-import {Injectable, NotFoundException, UnprocessableEntityException} from '@nestjs/common';
+import {ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException} from '@nestjs/common';
 import { Challenge } from './entities/challenge.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -99,42 +99,42 @@ export class ChallengesService {
     };
   }
 
-  async findOne(challengeId: number) {
+  async findOne(userId: number, challengeId: number) {
     const challenge = await this.challengeRepository.findOne({
       where: { id: challengeId },
       relations: {
         battle: {
           challenges: true,
-          roadmap: {
-            character: {
-              user: true,
-            },
-          },
+          roadmap: { character: { user: true } }
         }
       },
     });
 
     if (!challenge) {
-      throw new NotFoundException(`Challenge ${challengeId} not found`);
+      throw new NotFoundException(`Challenge not found`);
+    }
+    if (challenge.battle.roadmap.character.user.id !== userId) {
+      throw new ForbiddenException(`Access denied`);
     }
     return challenge;
   }
 
   async challengeStatus(userId: number, challengeId: number): Promise<Activity | null> {
     const challenge = await this.challengeRepository.findOne({
-      where: {
-        id: challengeId,
-        finished: false,
-        battle: { roadmap: { character: { user: { id: userId } } } },
-      },
+      where: { id: challengeId },
       relations: ['battle', 'battle.roadmap', 'battle.roadmap.character', 'battle.roadmap.character.user'],
     });
 
-    if (!challenge) return null;
+    if (!challenge) {
+      throw new NotFoundException(`Challenge not found`);
+    }
+    if (challenge.battle.roadmap.character.user.id !== userId) {
+      throw new ForbiddenException(`Access denied`);
+    }
+
+    if (challenge.finished) return null;
 
     const battle = challenge.battle;
-
-    // Mob muss erreicht sein
     if ((battle.progression ?? 0) < (battle.total_distance ?? 0)) return null;
 
     const activities = await this.activityRepository
@@ -152,31 +152,28 @@ export class ChallengesService {
 
   async finishChallenge(userId: number, challengeId: number): Promise<Challenge> {
     const challenge = await this.challengeRepository.findOne({
-      where: {
-        id: challengeId,
-        battle: { roadmap: { character: { user: { id: userId } } } },
-      },
-      relations: ['battle', 'battle.roadmap', 'battle.roadmap.character', 'battle.roadmap.character.user'],
+      where: { id: challengeId },
+      relations: ['battle', 'battle.roadmap', 'battle.roadmap.character', 'battle.roadmap.character.user']
     });
+
     if (!challenge) {
-      throw new NotFoundException(`Challenge ${challengeId} not found`);
+      throw new NotFoundException(`Challenge not found`);
+    }
+    if (challenge.battle.roadmap.character.user.id !== userId) {
+      throw new ForbiddenException(`Access denied`);
     }
     if (challenge.finished) {
-      throw new UnprocessableEntityException(`Challenge ${challengeId} already completed`);
+      throw new UnprocessableEntityException(`Challenge already completed`);
     }
 
-    // Prüfe ob Mob erreicht ist
     const battle = challenge.battle;
-    const progression = battle.progression || 0;
-    const totalDistance = battle.total_distance || 0;
-    if (progression < totalDistance) {
-      throw new UnprocessableEntityException('Mob not reached yet. Complete the travel challenge first.');
+    if ((battle.progression ?? 0) < (battle.total_distance ?? 0)) {
+      throw new UnprocessableEntityException('Mob not reached yet.');
     }
 
     const match = await this.challengeStatus(userId, challengeId);
-
     if (!match) {
-      throw new NotFoundException('No eligible activity found for this challenge');
+      throw new NotFoundException('No eligible activity found');
     }
 
     await this.challengeRepository.update(challengeId, {
@@ -187,7 +184,7 @@ export class ChallengesService {
       used_activity_value: this.getUsedValue(match, challenge),
     });
 
-    return this.findOne(challengeId);
+    return this.findOne(userId, challengeId);
   }
 
   private satisfiesChallenge(activity: Activity, challenge: Challenge): boolean {

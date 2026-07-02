@@ -102,11 +102,10 @@ export class WeeklyChallengesService {
     });
 
     if (!weeklyChallenge) {
-      throw new NotFoundException('Weekly challenge ' + weeklyChallengeId + ' not found');
+      throw new NotFoundException('Weekly challenge not found');
     }
-
     if (weeklyChallenge.user.id !== userId) {
-      throw new ForbiddenException('No access to weekly challenge ' + weeklyChallengeId);
+      throw new ForbiddenException('Access denied');
     }
 
     if (weeklyChallenge.category !== 'battle') {
@@ -116,12 +115,12 @@ export class WeeklyChallengesService {
     const updatedChallenge = await this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
 
     if (updatedChallenge.finished) {
-      throw new UnprocessableEntityException('Weekly challenge ' + weeklyChallengeId + ' already completed');
+      throw new UnprocessableEntityException('Weekly challenge already completed');
     }
 
     if (updatedChallenge.completed_battles < updatedChallenge.target_battles) {
       throw new UnprocessableEntityException(
-        'Not enough battles completed: ' + updatedChallenge.completed_battles + '/' + updatedChallenge.target_battles + '.',
+          'Not enough battles completed: ' + updatedChallenge.completed_battles + '/' + updatedChallenge.target_battles + '.',
       );
     }
 

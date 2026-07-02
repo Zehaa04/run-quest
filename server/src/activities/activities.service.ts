@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {ForbiddenException, Injectable, NotFoundException, UnauthorizedException} from '@nestjs/common';
 import { Activity } from "./entity/activity.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
@@ -40,13 +40,14 @@ export class ActivitiesService {
 
   async findOne(userId: number, id: string): Promise<ActivityResponse> {
     const activity = await this.activityRepository.findOne({
-      where: { id, user: { id: userId } }
+      where: { id }
     });
-
     if (!activity) {
-      throw new NotFoundException(`Activity ${id} not found`);
+      throw new NotFoundException(`Activity not found`);
     }
-
+    if (activity.user.id !== userId) {
+      throw new ForbiddenException(`Access denied`);
+    }
     return activity;
   }
 
@@ -205,24 +206,20 @@ export class ActivitiesService {
 
   async update(id: number | string, userId: number, updateData: any): Promise<Activity> {
     const activity = await this.activityRepository.findOne({
-      where: { 
-        id: String(id), 
-        user: { id: userId } 
-      }
+      where: { id: String(id) }
     });
-
     if (!activity) {
-      throw new NotFoundException(`Activity ${id} not found`);
+      throw new NotFoundException(`Activity not found`);
     }
-
+    if (activity.user.id !== userId) {
+      throw new ForbiddenException(`Access denied`);
+    }
     Object.assign(activity, updateData);
-
     if (updateData.distance !== undefined || updateData.moving_time !== undefined) {
       const distance = updateData.distance !== undefined ? updateData.distance : activity.distance;
       const movingTime = updateData.moving_time !== undefined ? updateData.moving_time : activity.moving_time;
       activity.average_speed = movingTime > 0 ? distance / movingTime : 0;
     }
-
     return this.activityRepository.save(activity);
   }
 }

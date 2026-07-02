@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Battle } from './entities/battle.entity';
 import { Repository } from 'typeorm';
@@ -77,19 +77,15 @@ export class BattlesService {
 
     async findOne(userId: number, battleId: number): Promise<Battle> {
         const battle = await this.battleRepository.findOne({
-            where: {
-                id: battleId,
-                roadmap: {
-                    character: {
-                        user: { id: userId }
-                    }
-                }
-            },
+            where: { id: battleId },
             relations: ['roadmap', 'challenges', 'roadmap.character', 'roadmap.character.user']
         });
 
         if (!battle) {
-            throw new NotFoundException(`Battle ${battleId} not found`);
+            throw new NotFoundException(`Battle not found`);
+        }
+        if (battle.roadmap.character.user.id !== userId) {
+            throw new ForbiddenException(`Access denied`);
         }
 
         return battle;
@@ -102,19 +98,15 @@ export class BattlesService {
         nextBattle?: Battle;
     }> {
         const battle = await this.battleRepository.findOne({
-            where: {
-                id: battleId,
-                roadmap: {
-                    character: {
-                        user: { id: userId }
-                    }
-                }
-            },
+            where: { id: battleId },
             relations: ['roadmap', 'roadmap.battles', 'roadmap.character', 'roadmap.character.user']
         });
 
         if (!battle) {
-            throw new NotFoundException(`Battle ${battleId} not found`);
+            throw new NotFoundException(`Battle not found`);
+        }
+        if (battle.roadmap.character.user.id !== userId) {
+            throw new ForbiddenException(`Access denied`);
         }
 
         if (battle.finished) {

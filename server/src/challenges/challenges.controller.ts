@@ -10,9 +10,9 @@ export class ChallengesController {
     @Get(':id')
     @UseGuards(JwtAuthGuard)
     @Header('Cache-Control', 'no-store')
-    async findOne(@Param('id') id: string) {
-        const challenge = await this.challengeService.findOne(+id);
-
+    async findOne(@Param('id') id: string, @Req() req) {
+        const userId = req.user.id;
+        const challenge = await this.challengeService.findOne(userId, +id);
         return this.toChallengeResource(challenge);
     }
 

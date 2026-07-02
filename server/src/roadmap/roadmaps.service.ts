@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {ForbiddenException, Injectable, NotFoundException} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Roadmap } from './entities/roadmap.entity';
 import { Repository } from 'typeorm';
@@ -10,24 +10,18 @@ export class RoadmapsService {
   ) { }
 
   async findOne(userId: number, id: number) {
-    if (!userId) {
-      throw new Error('No user ID provided');
-    }
-
-    const roadmapEntry = await this.roadmapRepository.findOne({
-      where: {
-        id: id,
-        character: {
-          user: { id: userId }
-        }
-      },
+    const roadmap = await this.roadmapRepository.findOne({
+      where: { id },
       relations: ['character', 'current_battle', 'current_battle.challenges', 'battles', 'battles.challenges']
     });
 
-    if (!roadmapEntry) {
-      throw new NotFoundException(`Roadmap #${id} not found.`);
+    if (!roadmap) {
+      throw new NotFoundException(`Roadmap not found`);
+    }
+    if (roadmap.character.user.id !== userId) {
+      throw new ForbiddenException(`Access denied`);
     }
 
-    return roadmapEntry;
+    return roadmap;
   }
 }
