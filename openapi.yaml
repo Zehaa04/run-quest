@@ -107,7 +107,7 @@ paths:
       security:
         - RefreshToken: []
       responses:
-        "201":
+        "200":
           description: Token erfolgreich erneuert
           content:
             application/hal+json:
@@ -996,6 +996,42 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+
+  /monsters/{monsterId}/image:
+    get:
+      tags:
+        - Monsters
+      summary: Monsterbild abrufen
+      description: >-
+        Liefert das Bild des Monsters als optimiertes WebP (max. 400×400,
+        Quality 75). Das Bild wird serverseitig vom D&D-5e-API bezogen,
+        komprimiert und ausgeliefert.
+      operationId: getMonsterImage
+      parameters:
+        - name: monsterId
+          in: path
+          required: true
+          description: Slug/Index des Monsters (z. B. `goblin`).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Monsterbild als WebP.
+          headers:
+            Cache-Control:
+              description: Public Caching für 24 h mit Revalidierung.
+              schema:
+                type: string
+                example: public, max-age=86400, must-revalidate
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ─────────────────────────────────────────────
   # RACES

@@ -42,7 +42,7 @@ export class AuthController {
             logout: { href: '/auth/logout', method: 'POST' },
             characters: '/characters',
             activities: '/activities',
-            strava: '/integrations/authorization',
+            integrations: '/integrations/authorization',
         });
     }
 }

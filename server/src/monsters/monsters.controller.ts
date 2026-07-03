@@ -1,4 +1,4 @@
-import {Controller, Get, Param, Header, UseInterceptors, Query, Res} from '@nestjs/common';
+import {Controller, Get, Param, Header, UseInterceptors, Query, Res, NotFoundException} from '@nestjs/common';
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { toResource } from 'src/common/hypermedia';
 import { MonstersService } from './monsters.service';
@@ -56,6 +56,8 @@ export class MonstersController {
     async getMonsterImage(@Param('monsterId') monsterId: string, @Res() res) {
         const imageUrl = `https://www.dnd5eapi.co/api/images/monsters/${monsterId}.png`;
         const response = await fetch(imageUrl);
+        if (!response.ok) throw new NotFoundException()
+
         const buffer = Buffer.from(await response.arrayBuffer());
 
         const compressed = await sharp(buffer)

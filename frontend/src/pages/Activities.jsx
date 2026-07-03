@@ -610,7 +610,7 @@ function EditActivityModal({
                         name="distanceKm"
                         value={editForm.distanceKm}
                         onChange={onChange}
-                        step="0.01"
+                        step="0.001"
                     />
 
                     <FormField
@@ -620,7 +620,7 @@ function EditActivityModal({
                         value={editForm.movingMinutes}
                         onChange={onChange}
                         min="0.1"
-                        step="1"
+                        step="any"
                     />
 
                     <FormField
