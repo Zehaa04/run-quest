@@ -731,7 +731,7 @@ paths:
   # WEEKLY CHALLENGES
   # ─────────────────────────────────────────────
 
-  /weekly_challenges:
+  /weekly-challenges:
     get:
       tags: [WeeklyChallenges]
       summary: Aktuelle Weekly Challenge abrufen
@@ -760,7 +760,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly_challenges/history:
+  /weekly-challenges/history:
     get:
       tags: [WeeklyChallenges]
       summary: Weekly-Challenge-Historie abrufen
@@ -784,10 +784,40 @@ paths:
                 $ref: "#/components/schemas/WeeklyChallengeCollection"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "400":
+          description: Ungueltige Query-Parameter (z.B. page oder limit nicht numerisch)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly_challenges/{id}:
+  /weekly-challenges/summary:
+    get:
+      tags: [WeeklyChallenges]
+      summary: Weekly-Challenge-Zusammenfassung abrufen
+      operationId: getWeeklyChallengeSummary
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Zusammenfassung der abgeschlossenen Weekly Challenges
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeSummaryResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /weekly-challenges/{id}:
     get:
       tags: [WeeklyChallenges]
       summary: Weekly Challenge abrufen
@@ -817,7 +847,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly_challenges/{id}/status:
+  /weekly-challenges/{id}/status:
     get:
       tags: [WeeklyChallenges]
       summary: Status einer Weekly Challenge prüfen
@@ -847,7 +877,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly_challenges/{id}/finish:
+  /weekly-challenges/{id}/finish:
     post:
       tags: [WeeklyChallenges]
       summary: Weekly Challenge abschließen
@@ -2076,18 +2106,51 @@ components:
     WeeklyChallengeCollection:
       type: object
       properties:
-        weekly_challenges:
-          type: array
-          items:
-            $ref: "#/components/schemas/WeeklyChallengeResource"
+        total:
+          type: integer
         page:
           type: integer
         limit:
           type: integer
-        total:
-          type: integer
         total_pages:
           type: integer
+        _embedded:
+          type: object
+          properties:
+            weekly_challenges:
+              type: array
+              items:
+                $ref: "#/components/schemas/WeeklyChallengeResource"
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            next:
+              $ref: "#/components/schemas/HalLink"
+            prev:
+              $ref: "#/components/schemas/HalLink"
+            current:
+              $ref: "#/components/schemas/HalLink"
+            create:
+              $ref: "#/components/schemas/HalLink"
+
+    WeeklyChallengeSummaryResource:
+      type: object
+      properties:
+        finished_count:
+          type: integer
+          minimum: 0
+          description: Anzahl der abgeschlossenen Weekly Challenges des Benutzers
+        _links:
+          type: object
+          properties:
+            self:
+              $ref: "#/components/schemas/HalLink"
+            current:
+              $ref: "#/components/schemas/HalLink"
+            history:
+              $ref: "#/components/schemas/HalLink"
 
     WeeklyChallengeStatusResource:
       type: object
@@ -2352,4 +2415,6 @@ components:
             activities:
               $ref: "#/components/schemas/HalLink"
             weeklychallenges:
+              $ref: "#/components/schemas/HalLink"
+            weekly_challenges:
               $ref: "#/components/schemas/HalLink"

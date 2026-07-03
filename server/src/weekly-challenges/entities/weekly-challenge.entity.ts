@@ -12,8 +12,7 @@ import {
 export class WeeklyChallenge {
   @PrimaryGeneratedColumn()
   id!: number;
-
-  @ManyToOne(() => User, {
+  @ManyToOne(() => User, (user) => user.characters, {
     onDelete: 'CASCADE',
   })
   user!: User;

@@ -1,13 +1,26 @@
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { apiFetchJson } from "../utils/api";
+import { useEffect, useRef, useState } from "react";
+import { apiFetch, apiFetchJson } from "../utils/api";
+
+function parseLocalDate(dateValue) {
+  if (typeof dateValue === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+    return new Date(dateValue + "T00:00:00");
+  }
+
+  return new Date(dateValue);
+}
 
 function getTimeUntil(dateValue) {
   if (!dateValue) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0 };
   }
 
-  const target = new Date(dateValue);
+  const target = parseLocalDate(dateValue);
+
+  if (!Number.isFinite(target.getTime())) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+
   const diff = Math.max(0, target - new Date());
 
   return {
@@ -44,8 +57,8 @@ function formatBattleGoal(challenge) {
 function formatWeekRange(challenge) {
   if (!challenge?.week_start || !challenge?.week_end) return "-";
 
-  const start = new Date(challenge.week_start).toLocaleDateString();
-  const end = new Date(challenge.week_end).toLocaleDateString();
+  const start = parseLocalDate(challenge.week_start).toLocaleDateString();
+  const end = parseLocalDate(challenge.week_end).toLocaleDateString();
 
   return `${start} - ${end}`;
 }
@@ -62,11 +75,23 @@ export default function WeeklyChallenge() {
   const [error, setError] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState("");
+  const didLoadWeeklyChallenge = useRef(false);
 
   useEffect(() => {
     async function loadWeeklyChallenge() {
       try {
-        const data = await apiFetchJson("/weekly_challenges");
+        let response = await apiFetch("/weekly-challenges");
+
+        if (response.status === 404) {
+          response = await apiFetch("/weekly-challenges", { method: "POST" });
+        }
+
+        if (!response.ok) {
+          const text = await response.text().catch(() => "");
+          throw new Error(text || "Request failed: " + response.status);
+        }
+
+        const data = await response.json();
         setChallenge(data);
         setTimeLeft(getTimeUntil(data.week_end));
       } catch (err) {
@@ -77,7 +102,10 @@ export default function WeeklyChallenge() {
       }
     }
 
-    loadWeeklyChallenge();
+    if (!didLoadWeeklyChallenge.current) {
+      didLoadWeeklyChallenge.current = true;
+      loadWeeklyChallenge();
+    }
   }, []);
 
   useEffect(() => {
@@ -85,12 +113,12 @@ export default function WeeklyChallenge() {
       setHistoryLoading(true);
 
       try {
-        const history = await apiFetchJson(`/weekly_challenges/history?page=${historyPage}&limit=5`);
-        const items = history.weekly_challenges ?? [];
+        const history = await apiFetchJson(`/weekly-challenges/history?page=${historyPage}&limit=5`);
+        const items = history._embedded?.weekly_challenges ?? history.weekly_challenges ?? [];
 
         setWeeklyChallenges(items);
         setHistoryTotal(history.total ?? items.length);
-        setHistoryTotalPages(Math.max(1, history.total_pages ?? 1));
+        setHistoryTotalPages(Math.max(1, history.total_pages ?? Math.ceil((history.total ?? items.length) / (history.limit ?? 5))));
       } catch (historyErr) {
         console.warn("Could not load weekly challenge history:", historyErr);
         setWeeklyChallenges((prev) => prev.length > 0 ? prev : challenge ? [challenge] : []);

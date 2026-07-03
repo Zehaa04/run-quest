@@ -1,7 +1,19 @@
-import { Controller, Get, Header, HttpCode, Param, ParseIntPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
-import { GetWeeklyChallengeDto } from './dto/get-weekly-challenge.dto';
+import { GetWeeklyChallengesQueryDto } from './dto/get-weekly-challenges-query.dto';
+import { WeeklyChallengeResource } from './dto/weekly-challenge-resource.interface';
 import { WeeklyChallenge } from './entities/weekly-challenge.entity';
 import { WeeklyChallengesService } from './weekly-challenges.service';
 
@@ -11,7 +23,7 @@ interface AuthenticatedRequest {
   };
 }
 
-@Controller('weekly_challenges')
+@Controller('weekly-challenges')
 export class WeeklyChallengesController {
   constructor(
     private readonly weeklyChallengesService: WeeklyChallengesService,
@@ -20,8 +32,25 @@ export class WeeklyChallengesController {
   @Get()
   @UseGuards(JwtAuthGuard)
   @Header('Cache-Control', 'no-store')
-  async findCurrent(@Req() req: AuthenticatedRequest): Promise<GetWeeklyChallengeDto> {
-    const challenge = await this.weeklyChallengesService.findCurrent(req.user.id);
+  async findCurrent(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<WeeklyChallengeResource> {
+    const challenge = await this.weeklyChallengesService.findCurrent(
+      req.user.id,
+    );
+
+    return this.toWeeklyChallengeResource(challenge);
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  async createCurrent(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<WeeklyChallengeResource> {
+    const challenge = await this.weeklyChallengesService.createCurrent(
+      req.user.id,
+    );
 
     return this.toWeeklyChallengeResource(challenge);
   }
@@ -31,38 +60,72 @@ export class WeeklyChallengesController {
   @Header('Cache-Control', 'no-store')
   async findRecent(
     @Req() req: AuthenticatedRequest,
-    @Query('page') page = '1',
-    @Query('limit') limit = '5',
+    @Query() query: GetWeeklyChallengesQueryDto,
   ) {
+    const { page = 1, limit = 5 } = query;
     const result = await this.weeklyChallengesService.findRecent(
       req.user.id,
-      Number(page),
-      Number(limit),
+      page,
+      limit,
     );
 
-    return {
-      weekly_challenges: result.items.map((challenge) => this.toWeeklyChallengeResource(challenge)),
-      page: result.page,
-      limit: result.limit,
-      total: result.total,
-      total_pages: Math.max(1, Math.ceil(result.total / result.limit)),
-    };
+    const totalPages = Math.max(1, Math.ceil(result.total / result.limit));
+
+    return toResource(
+      {
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        total_pages: totalPages,
+        _embedded: {
+          weekly_challenges: result.items.map((challenge) =>
+            this.toWeeklyChallengeResource(challenge),
+          ),
+        },
+      },
+      {
+        self:
+          '/weekly-challenges/history?page=' +
+          result.page +
+          '&limit=' +
+          result.limit,
+        next:
+          result.page < totalPages
+            ? '/weekly-challenges/history?page=' +
+              (result.page + 1) +
+              '&limit=' +
+              result.limit
+            : undefined,
+        prev:
+          result.page > 1
+            ? '/weekly-challenges/history?page=' +
+              (result.page - 1) +
+              '&limit=' +
+              result.limit
+            : undefined,
+        current: '/weekly-challenges',
+        create: { href: '/weekly-challenges', method: 'POST' },
+      },
+    );
   }
 
   @Get('summary')
   @UseGuards(JwtAuthGuard)
   @Header('Cache-Control', 'no-store')
   async getSummary(@Req() req: AuthenticatedRequest) {
-    const finishedCount = await this.weeklyChallengesService.countFinishedWeeklyChallenges(req.user.id);
+    const finishedCount =
+      await this.weeklyChallengesService.countFinishedWeeklyChallenges(
+        req.user.id,
+      );
 
     return toResource(
       {
         finished_count: finishedCount,
       },
       {
-        self: '/weekly_challenges/summary',
-        current: '/weekly_challenges',
-        history: '/weekly_challenges/history',
+        self: '/weekly-challenges/summary',
+        current: '/weekly-challenges',
+        history: '/weekly-challenges/history',
       },
     );
   }
@@ -73,8 +136,11 @@ export class WeeklyChallengesController {
   async findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthenticatedRequest,
-  ): Promise<GetWeeklyChallengeDto> {
-    const challenge = await this.weeklyChallengesService.findOne(req.user.id, id);
+  ): Promise<WeeklyChallengeResource> {
+    const challenge = await this.weeklyChallengesService.findOne(
+      req.user.id,
+      id,
+    );
 
     return this.toWeeklyChallengeResource(challenge);
   }
@@ -86,7 +152,10 @@ export class WeeklyChallengesController {
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthenticatedRequest,
   ) {
-    const challenge = await this.weeklyChallengesService.findOne(req.user.id, id);
+    const challenge = await this.weeklyChallengesService.findOne(
+      req.user.id,
+      id,
+    );
     const canFinish = this.canFinish(challenge);
 
     return toResource(
@@ -98,11 +167,14 @@ export class WeeklyChallengesController {
         completed_battles: challenge.completed_battles,
       },
       {
-        self: '/weekly_challenges/' + challenge.id + '/status',
-        weeklyChallenge: '/weekly_challenges/' + challenge.id,
-        current: '/weekly_challenges',
+        self: '/weekly-challenges/' + challenge.id + '/status',
+        weeklyChallenge: '/weekly-challenges/' + challenge.id,
+        current: '/weekly-challenges',
         finish: canFinish
-          ? { href: '/weekly_challenges/' + challenge.id + '/finish', method: 'POST' }
+          ? {
+              href: '/weekly-challenges/' + challenge.id + '/finish',
+              method: 'POST',
+            }
           : undefined,
       },
     );
@@ -115,13 +187,18 @@ export class WeeklyChallengesController {
   async finish(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthenticatedRequest,
-  ): Promise<GetWeeklyChallengeDto> {
-    const challenge = await this.weeklyChallengesService.finish(req.user.id, id);
+  ): Promise<WeeklyChallengeResource> {
+    const challenge = await this.weeklyChallengesService.finish(
+      req.user.id,
+      id,
+    );
 
     return this.toWeeklyChallengeResource(challenge);
   }
 
-  private toWeeklyChallengeResource(challenge: WeeklyChallenge): GetWeeklyChallengeDto {
+  private toWeeklyChallengeResource(
+    challenge: WeeklyChallenge,
+  ): WeeklyChallengeResource {
     const resource = {
       id: challenge.id,
       week_start: challenge.week_start,
@@ -138,16 +215,23 @@ export class WeeklyChallengesController {
     };
 
     return toResource(resource, {
-      self: '/weekly_challenges/' + challenge.id,
-      current: '/weekly_challenges',
-      status: '/weekly_challenges/' + challenge.id + '/status',
+      self: '/weekly-challenges/' + challenge.id,
+      current: '/weekly-challenges',
+      create: { href: '/weekly-challenges', method: 'POST' },
+      status: '/weekly-challenges/' + challenge.id + '/status',
       finish: this.canFinish(challenge)
-        ? { href: '/weekly_challenges/' + challenge.id + '/finish', method: 'POST' }
+        ? {
+            href: '/weekly-challenges/' + challenge.id + '/finish',
+            method: 'POST',
+          }
         : undefined,
-    }) as GetWeeklyChallengeDto;
+    }) as WeeklyChallengeResource;
   }
 
   private canFinish(challenge: WeeklyChallenge): boolean {
-    return !challenge.finished && challenge.completed_battles >= challenge.target_battles;
+    return (
+      !challenge.finished &&
+      challenge.completed_battles >= challenge.target_battles
+    );
   }
 }

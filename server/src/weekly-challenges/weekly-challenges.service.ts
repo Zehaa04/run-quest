@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, UnprocessableEntityException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/auth/entities/user.entity';
 import { Battle } from 'src/battles/entities/battle.entity';
@@ -17,13 +22,47 @@ export class WeeklyChallengesService {
   ) {}
 
   async findCurrent(userId: number): Promise<WeeklyChallenge> {
-    const user = await this.findUser(userId);
     const { weekStart, weekEnd } = this.getCurrentWeekWindow();
-    let weeklyChallenge = await this.findCurrentWeekChallenge(userId, weekStart);
+    const weeklyChallenge = await this.findCurrentWeekChallenge(
+      userId,
+      weekStart,
+      false,
+    );
 
     if (!weeklyChallenge) {
-      weeklyChallenge = await this.createCurrentWeekChallenge(user, weekStart, weekEnd);
-    } else if (weeklyChallenge.category !== 'battle') {
+      throw new NotFoundException('No weekly challenge for current week');
+    }
+
+    return this.calculateProgress(userId, weeklyChallenge, weekStart, weekEnd);
+  }
+
+  async createCurrent(userId: number): Promise<WeeklyChallenge> {
+    const user = await this.findUser(userId);
+    const { weekStart, weekEnd } = this.getCurrentWeekWindow();
+    let weeklyChallenge = await this.findCurrentWeekChallenge(
+      userId,
+      weekStart,
+      true,
+    );
+
+    if (!weeklyChallenge) {
+      weeklyChallenge = await this.createCurrentWeekChallenge(
+        user,
+        weekStart,
+        weekEnd,
+      );
+      await this.deleteDuplicateCurrentWeekChallenges(
+        userId,
+        weekStart,
+        weeklyChallenge.id,
+      );
+    }
+
+    if (!weeklyChallenge) {
+      throw new NotFoundException('Weekly challenge could not be created');
+    }
+
+    if (weeklyChallenge.category !== 'battle') {
       await this.convertToBattleChallenge(weeklyChallenge, userId, weekStart);
     }
 
@@ -43,11 +82,16 @@ export class WeeklyChallengesService {
     userId: number,
     page = 1,
     limit = 5,
-  ): Promise<{ items: WeeklyChallenge[]; total: number; page: number; limit: number }> {
-    await this.findCurrent(userId);
-
+  ): Promise<{
+    items: WeeklyChallenge[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
     const safePage = Number.isFinite(page) ? Math.max(1, page) : 1;
-    const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(1, limit), 20) : 5;
+    const safeLimit = Number.isFinite(limit)
+      ? Math.min(Math.max(1, limit), 20)
+      : 5;
     const [items, total] = await this.weeklyChallengeRepository.findAndCount({
       where: {
         user: { id: userId },
@@ -61,21 +105,45 @@ export class WeeklyChallengesService {
       take: safeLimit,
     });
 
-    return { items, total, page: safePage, limit: safeLimit };
+    const { weekStart, weekEnd } = this.getCurrentWeekWindow();
+    const currentWeek = this.toDateString(weekStart);
+    const itemsWithProgress = await Promise.all(
+      items.map(async (challenge) => {
+        if (challenge.week_start !== currentWeek) {
+          return challenge;
+        }
+
+        return this.calculateProgress(userId, challenge, weekStart, weekEnd);
+      }),
+    );
+
+    return {
+      items: itemsWithProgress,
+      total,
+      page: safePage,
+      limit: safeLimit,
+    };
   }
 
-  async findOne(userId: number, weeklyChallengeId: number): Promise<WeeklyChallenge> {
+  async findOne(
+    userId: number,
+    weeklyChallengeId: number,
+  ): Promise<WeeklyChallenge> {
     const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
       where: { id: weeklyChallengeId },
       relations: ['user'],
     });
 
     if (!weeklyChallenge) {
-      throw new NotFoundException('Weekly challenge ' + weeklyChallengeId + ' not found');
+      throw new NotFoundException(
+        'Weekly challenge ' + weeklyChallengeId + ' not found',
+      );
     }
 
     if (weeklyChallenge.user.id !== userId) {
-      throw new ForbiddenException('No access to weekly challenge ' + weeklyChallengeId);
+      throw new ForbiddenException(
+        'No access to weekly challenge ' + weeklyChallengeId,
+      );
     }
 
     const { weekStart, weekEnd } = this.getCurrentWeekWindow();
@@ -84,14 +152,13 @@ export class WeeklyChallengesService {
       return weeklyChallenge;
     }
 
-    if (weeklyChallenge.category !== 'battle') {
-      await this.convertToBattleChallenge(weeklyChallenge, userId, weekStart);
-    }
-
-    return this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
+    return this.calculateProgress(userId, weeklyChallenge, weekStart, weekEnd);
   }
 
-  async finish(userId: number, weeklyChallengeId: number): Promise<WeeklyChallenge> {
+  async finish(
+    userId: number,
+    weeklyChallengeId: number,
+  ): Promise<WeeklyChallenge> {
     const { weekStart, weekEnd } = this.getCurrentWeekWindow();
     const weeklyChallenge = await this.weeklyChallengeRepository.findOne({
       where: {
@@ -108,19 +175,36 @@ export class WeeklyChallengesService {
       throw new ForbiddenException('Access denied');
     }
 
+    await this.deleteDuplicateCurrentWeekChallenges(
+      userId,
+      weekStart,
+      weeklyChallenge.id,
+    );
+
     if (weeklyChallenge.category !== 'battle') {
       await this.convertToBattleChallenge(weeklyChallenge, userId, weekStart);
     }
 
-    const updatedChallenge = await this.refreshProgress(userId, weeklyChallenge, weekStart, weekEnd);
+    const updatedChallenge = await this.refreshProgress(
+      userId,
+      weeklyChallenge,
+      weekStart,
+      weekEnd,
+    );
 
     if (updatedChallenge.finished) {
-      throw new UnprocessableEntityException('Weekly challenge already completed');
+      throw new UnprocessableEntityException(
+        'Weekly challenge already completed',
+      );
     }
 
     if (updatedChallenge.completed_battles < updatedChallenge.target_battles) {
       throw new UnprocessableEntityException(
-          'Not enough battles completed: ' + updatedChallenge.completed_battles + '/' + updatedChallenge.target_battles + '.',
+        'Not enough battles completed: ' +
+          updatedChallenge.completed_battles +
+          '/' +
+          updatedChallenge.target_battles +
+          '.',
       );
     }
 
@@ -144,6 +228,7 @@ export class WeeklyChallengesService {
   private async findCurrentWeekChallenge(
     userId: number,
     weekStart: Date,
+    deleteDuplicates: boolean,
   ): Promise<WeeklyChallenge | null> {
     const challenges = await this.weeklyChallengeRepository.find({
       where: {
@@ -154,17 +239,41 @@ export class WeeklyChallengesService {
       order: { category: 'ASC', id: 'ASC' },
     });
 
-    const battleChallenge = challenges.find((challenge) => challenge.category === 'battle');
+    const battleChallenge = challenges.find(
+      (challenge) => challenge.category === 'battle',
+    );
     const currentChallenge = battleChallenge ?? challenges[0] ?? null;
     const duplicateIds = challenges
       .filter((challenge) => challenge.id !== currentChallenge?.id)
       .map((challenge) => challenge.id);
 
-    if (duplicateIds.length > 0) {
+    if (deleteDuplicates && duplicateIds.length > 0) {
       await this.weeklyChallengeRepository.delete(duplicateIds);
     }
 
     return currentChallenge;
+  }
+
+  private async deleteDuplicateCurrentWeekChallenges(
+    userId: number,
+    weekStart: Date,
+    keepChallengeId: number,
+  ): Promise<void> {
+    const challenges = await this.weeklyChallengeRepository.find({
+      where: {
+        user: { id: userId },
+        week_start: this.toDateString(weekStart),
+      },
+      relations: ['user'],
+    });
+
+    const duplicateIds = challenges
+      .filter((challenge) => challenge.id !== keepChallengeId)
+      .map((challenge) => challenge.id);
+
+    if (duplicateIds.length > 0) {
+      await this.weeklyChallengeRepository.delete(duplicateIds);
+    }
   }
 
   private async convertToBattleChallenge(
@@ -173,7 +282,10 @@ export class WeeklyChallengesService {
     weekStart: Date,
   ): Promise<void> {
     const currentBattleLevel = await this.getCurrentBattleLevel(userId);
-    const targetBattles = this.generateTargetBattles(currentBattleLevel, weekStart);
+    const targetBattles = this.generateTargetBattles(
+      currentBattleLevel,
+      weekStart,
+    );
 
     challenge.category = 'battle';
     challenge.target_battles = targetBattles;
@@ -192,7 +304,10 @@ export class WeeklyChallengesService {
     weekEnd: Date,
   ): Promise<WeeklyChallenge> {
     const currentBattleLevel = await this.getCurrentBattleLevel(user.id);
-    const targetBattles = this.generateTargetBattles(currentBattleLevel, weekStart);
+    const targetBattles = this.generateTargetBattles(
+      currentBattleLevel,
+      weekStart,
+    );
 
     const challenge = this.weeklyChallengeRepository.create({
       user,
@@ -215,7 +330,11 @@ export class WeeklyChallengesService {
     weekStart: Date,
     weekEnd: Date,
   ): Promise<WeeklyChallenge> {
-    const completedBattles = await this.countFinishedBattles(userId, weekStart, weekEnd);
+    const completedBattles = await this.countFinishedBattles(
+      userId,
+      weekStart,
+      weekEnd,
+    );
 
     challenge.completed_battles = completedBattles;
     const targetBattles = Math.max(1, challenge.target_battles);
@@ -226,7 +345,31 @@ export class WeeklyChallengesService {
     return this.weeklyChallengeRepository.save(challenge);
   }
 
-  private async countFinishedBattles(userId: number, weekStart: Date, weekEnd: Date): Promise<number> {
+  private async calculateProgress(
+    userId: number,
+    challenge: WeeklyChallenge,
+    weekStart: Date,
+    weekEnd: Date,
+  ): Promise<WeeklyChallenge> {
+    const completedBattles = await this.countFinishedBattles(
+      userId,
+      weekStart,
+      weekEnd,
+    );
+    const targetBattles = Math.max(1, challenge.target_battles);
+
+    challenge.completed_battles = completedBattles;
+    challenge.target_battles = targetBattles;
+    challenge.progression = Math.min(1, completedBattles / targetBattles);
+
+    return challenge;
+  }
+
+  private async countFinishedBattles(
+    userId: number,
+    weekStart: Date,
+    weekEnd: Date,
+  ): Promise<number> {
     const query = this.createBattleQueryForUser(userId);
 
     this.filterFinishedBattles(query);
@@ -270,7 +413,10 @@ export class WeeklyChallengesService {
     );
   }
 
-  private generateTargetBattles(currentBattleLevel: number, weekStart: Date): number {
+  private generateTargetBattles(
+    currentBattleLevel: number,
+    weekStart: Date,
+  ): number {
     const weekNumber = this.getWeekNumber(weekStart);
 
     if (currentBattleLevel >= 12 && weekNumber % 4 === 0) {
@@ -285,12 +431,20 @@ export class WeeklyChallengesService {
   }
 
   private buildBattleChallengeDescription(targetBattles: number): string {
-    return 'Complete ' + targetBattles + ' ' + (targetBattles === 1 ? 'battle' : 'battles') + ' this week';
+    return (
+      'Complete ' +
+      targetBattles +
+      ' ' +
+      (targetBattles === 1 ? 'battle' : 'battles') +
+      ' this week'
+    );
   }
 
   private getWeekNumber(date: Date): number {
     const startOfYear = new Date(date.getFullYear(), 0, 1);
-    const days = Math.floor((date.getTime() - startOfYear.getTime()) / 86400000);
+    const days = Math.floor(
+      (date.getTime() - startOfYear.getTime()) / 86400000,
+    );
 
     return Math.floor((days + startOfYear.getDay() + 6) / 7);
   }
@@ -315,5 +469,4 @@ export class WeeklyChallengesService {
 
     return year + '-' + month + '-' + day;
   }
-
 }

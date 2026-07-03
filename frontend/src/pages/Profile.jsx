@@ -97,7 +97,7 @@ export default function Profile() {
           apiFetchJson("/users/me"),
           apiFetchJson("/characters"),
           apiFetchJson("/integrations/status"),
-          apiFetchJson("/weekly_challenges/summary"),
+          apiFetchJson("/weekly-challenges/summary"),
         ]);
 
         const characters = characterData._embedded?.characters ?? [];

@@ -6,11 +6,12 @@ export interface WeeklyChallengeLink {
 export interface WeeklyChallengeLinks {
   self: WeeklyChallengeLink;
   current?: WeeklyChallengeLink;
+  create?: WeeklyChallengeLink;
   status?: WeeklyChallengeLink;
   finish?: WeeklyChallengeLink;
 }
 
-export class GetWeeklyChallengeDto {
+export class WeeklyChallengeResource {
   id!: number;
   week_start!: string;
   week_end!: string;
