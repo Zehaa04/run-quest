@@ -204,9 +204,9 @@ paths:
                 type: string
                 example: no-store
           content:
-            application/json:
+            application/hal+json:
               schema:
-                $ref: "#/components/schemas/GameProgress"
+                $ref: "#/components/schemas/GameProgressResource"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "500":
@@ -1421,6 +1421,12 @@ components:
 
     Unauthorized:
       description: Nicht authentifiziert
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+          description: Benennt das erwartete Auth-Schema gemäß RFC 7235
       content:
         application/problem+json:
           schema:
@@ -1653,6 +1659,21 @@ components:
         - charactersCount
         - finishedChallengesCount
         - finishedBattlesCount
+
+    GameProgressResource:
+      allOf:
+        - $ref: "#/components/schemas/GameProgress"
+        - type: object
+          properties:
+            _links:
+              type: object
+              properties:
+                self:
+                  $ref: "#/components/schemas/HalLink"
+                profile:
+                  $ref: "#/components/schemas/HalLink"
+                characters:
+                  $ref: "#/components/schemas/HalLink"
     # ── Characters ────────────────────────────────
 
     Character:

@@ -41,6 +41,10 @@ export class UsersController {
   async getGameProgress(@Req() req) {
     const gameProgress = await this.usersService.getGameProgress(req.user.id);
 
-    return gameProgress;
+    return toResource(gameProgress, {
+      self: '/v1/users/me/game-progress',
+      profile: '/v1/users/me',
+      characters: '/v1/characters',
+    });
   }
 }

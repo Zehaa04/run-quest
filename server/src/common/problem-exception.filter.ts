@@ -20,6 +20,10 @@ export class ProblemExceptionFilter implements ExceptionFilter {
             ? exceptionResponse
             : (exceptionResponse as any)?.message;
 
+        if (status === HttpStatus.UNAUTHORIZED) {
+            res.setHeader('WWW-Authenticate', 'Bearer');
+        }
+
         res.status(status).contentType('application/problem+json').json({
             title: HttpStatus[status].replace(/_/g, ' '),
             status,
