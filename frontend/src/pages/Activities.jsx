@@ -6,6 +6,7 @@ const PAGE_SIZE = 10;
 export default function Activities() {
     const [activities, setActivities] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
     const [syncing, setSyncing] = useState(false);
     const [syncMessage, setSyncMessage] = useState("");
@@ -21,7 +22,11 @@ export default function Activities() {
     });
     const [editError, setEditError] = useState("");
 
-    function fetchActivities() {
+    function fetchActivities({ silent = false } = {}) {
+        if (silent) {
+            setRefreshing(true);
+        }
+
         return apiFetchJson("/activities?limit=1000")
             .then((response) => {
                 const data = response._embedded?.activities ?? [];
@@ -31,11 +36,20 @@ export default function Activities() {
                 );
 
                 setActivities(sortedActivities);
-                setPage(1);
+                if (!silent) {
+                    setPage(1);
+                }
             })
             .catch((error) => {
                 console.error(error);
-                setError("Activities could not be loaded.");
+                if (!silent) {
+                    setError("Activities could not be loaded.");
+                }
+            })
+            .finally(() => {
+                if (silent) {
+                    setRefreshing(false);
+                }
             });
     }
 
@@ -73,14 +87,16 @@ export default function Activities() {
 
             setSyncMessage("Sync started. New activities will appear shortly.");
 
-            // Sync runs in the background on the server, so refresh after a short delay
+            // sync in backgroun, show spinner + disable sync button
+            setRefreshing(true);
             setTimeout(() => {
-                fetchActivities();
+                fetchActivities({ silent: true });
+                setSyncMessage("Sync done. Missing activities? Click the button again.");
+                setSyncing(false);
             }, 5000);
         } catch (err) {
             console.error(err);
             setError("Could not start activity sync.");
-        } finally {
             setSyncing(false);
         }
     }
@@ -230,9 +246,10 @@ export default function Activities() {
                     </div>
 
                     {syncMessage && (
-                        <p className="mb-6 rounded-lg bg-green-500/10 border border-green-500/30 px-4 py-3 text-sm text-green-400">
-                            {syncMessage}
-                        </p>
+                        <div className="mb-6 flex items-center gap-3 rounded-lg bg-green-500/10 border border-green-500/30 px-4 py-3 text-sm text-green-400">
+                            {refreshing && <Spinner />}
+                            <span>{syncMessage}</span>
+                        </div>
                     )}
 
                     {error && (
@@ -683,6 +700,30 @@ function FormField({ label, unit, name, value, onChange, min = "0", step }) {
                 </span>
             </div>
         </label>
+    );
+}
+
+function Spinner() {
+    return (
+        <svg
+            className="h-4 w-4 animate-spin text-green-400"
+            viewBox="0 0 24 24"
+            fill="none"
+        >
+            <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+            />
+            <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+        </svg>
     );
 }
 

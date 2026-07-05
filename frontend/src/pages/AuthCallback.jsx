@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { API_URL } from "../config";
+import { API_BASE_URL } from "../config";
 import "./Login.css";
 
 const REDIRECT_URI = `${window.location.origin}/auth/callback`;
@@ -41,7 +41,7 @@ export default function AuthCallback() {
             }
 
             try {
-                const res = await fetch(`${API_URL}/auth/token`, {
+                const res = await fetch(`${API_BASE_URL}/auth/token`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({

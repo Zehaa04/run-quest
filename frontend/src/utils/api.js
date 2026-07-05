@@ -1,4 +1,4 @@
-import { API_URL } from "../config";
+import { API_BASE_URL, API_ORIGIN } from "../config";
 
 let refreshPromise = null;
 
@@ -25,7 +25,7 @@ async function refreshTokens() {
                 throw new Error("No refresh token");
             }
 
-            const res = await fetch(`${API_URL}/auth/refresh`, {
+            const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${refreshToken}`,
@@ -52,12 +52,7 @@ async function refreshTokens() {
     return refreshPromise;
 }
 
-/**
- * @param {string} path - z.B. "/characters" (relativ zu API_URL)
- * @param {RequestInit} options - normale fetch-Optionen
- * @returns {Promise<Response>}
- */
-export async function apiFetch(path, options = {}) {
+async function request(baseUrl, path, options = {}) {
     const accessToken = getAccessToken();
 
     const headers = {
@@ -65,12 +60,12 @@ export async function apiFetch(path, options = {}) {
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     };
 
-    let res = await fetch(`${API_URL}${path}`, { ...options, headers });
+    let res = await fetch(`${baseUrl}${path}`, { ...options, headers });
 
     if (res.status === 401 && getRefreshToken()) {
         try {
             const newAccessToken = await refreshTokens();
-            res = await fetch(`${API_URL}${path}`, {
+            res = await fetch(`${baseUrl}${path}`, {
                 ...options,
                 headers: {
                     ...(options.headers || {}),
@@ -93,12 +88,17 @@ export async function apiFetch(path, options = {}) {
     return res;
 }
 
-/**
- * Wie apiFetch, wirft aber bei !res.ok und gibt direkt JSON zurueck.
- */
-export async function apiFetchJson(path, options = {}) {
-    const res = await apiFetch(path, options);
+// fetch basierend auf relativem pfad, zb /characters
+export async function apiFetch(path, options = {}) {
+    return request(API_BASE_URL, path, options);
+}
 
+// wie apiFetch, aber für hateos href links
+export async function apiFetchHref(href, options = {}) {
+    return request(API_ORIGIN, href, options);
+}
+
+async function toJson(res) {
     if (!res.ok) {
         const text = await res.text().catch(() => "");
         throw new Error(text || `Request failed: ${res.status}`);
@@ -111,12 +111,20 @@ export async function apiFetchJson(path, options = {}) {
     return res.json();
 }
 
+export async function apiFetchJson(path, options = {}) {
+    return toJson(await apiFetch(path, options));
+}
+
+export async function apiFetchHrefJson(href, options = {}) {
+    return toJson(await apiFetchHref(href, options));
+}
+
 /**
  * verwaltung+prüfung etags
  */
 const etagCache = new Map();
 export async function publicFetch(path) {
-    const url = `${API_URL}${path}`;
+    const url = `${API_BASE_URL}${path}`;
     const cached = etagCache.get(url);
 
     const headers = {};

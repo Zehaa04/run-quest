@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {apiFetchJson, publicFetch} from "../utils/api";
-import { API_URL } from "../config";
+import { API_BASE_URL } from "../config";
 
 const CHALLENGES_REQUIRED = 2;
 
@@ -188,7 +188,7 @@ function BattleRow({ battle, isCurrent, monsterName }) {
                     >
                         <p className="text-gray-400 text-sm">{monsterName || battle.monster_id}</p>
                         <img
-                            src={`${API_URL}/monsters/${battle.monster_id}/image`}
+                            src={`${API_BASE_URL}/monsters/${battle.monster_id}/image`}
                             alt={monsterName || battle.monster_id}
                             className="max-w-md max-h-[70vh] object-contain rounded-xl"
                         />
@@ -210,7 +210,7 @@ function BattleRow({ battle, isCurrent, monsterName }) {
                         className="flex-shrink-0 w-16 h-16 rounded-xl border border-white/10 bg-black/20 overflow-hidden hover:border-green-500/50 transition group relative"
                     >
                         <img
-                            src={`${API_URL}/monsters/${battle.monster_id}/image`}
+                            src={`${API_BASE_URL}/monsters/${battle.monster_id}/image`}
                             alt={monsterName || battle.monster_id}
                             className="w-full h-full object-contain grayscale opacity-60 group-hover:opacity-90 group-hover:grayscale-0 transition"
                             onError={(e) => { e.target.parentElement.style.display = "none"; }}

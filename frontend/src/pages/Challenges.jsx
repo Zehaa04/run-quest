@@ -1,7 +1,7 @@
 import {Link} from "react-router-dom";
 import {useEffect, useState} from "react";
-import {apiFetchJson} from "../utils/api";
-import {API_URL} from "../config.js";
+import {apiFetchJson, apiFetchHrefJson} from "../utils/api";
+import {API_BASE_URL} from "../config.js";
 
 const CHALLENGES_REQUIRED = 2;
 
@@ -27,14 +27,14 @@ export default function Challenges() {
                     return;
                 }
 
-                const roadmap = await apiFetchJson(active._links.roadmap.href);
+                const roadmap = await apiFetchHrefJson(active._links.roadmap.href);
 
                 const currentBattle = roadmap.current_battle || null;
                 setBattle(currentBattle);
 
                 if (currentBattle?._links?.monster) {
                     try {
-                        const monsterData = await apiFetchJson(currentBattle._links.monster.href);
+                        const monsterData = await apiFetchHrefJson(currentBattle._links.monster.href);
                         setMonster(monsterData);
                     } catch (monsterErr) {
                         console.warn("Could not fetch monster details:", monsterErr);
@@ -44,7 +44,7 @@ export default function Challenges() {
                 if (currentBattle?.challenges?.length) {
                     const results = await Promise.allSettled(
                         currentBattle.challenges.map((c) =>
-                            apiFetchJson(c._links.status.href)
+                            apiFetchHrefJson(c._links.status.href)
                         )
                     );
                     const map = {};
@@ -81,7 +81,7 @@ export default function Challenges() {
         }));
 
         try {
-            const updatedBattle = await apiFetchJson(battle._links.self.href);
+            const updatedBattle = await apiFetchHrefJson(battle._links.self.href);
             setBattle((prev) => ({ ...prev, _links: updatedBattle._links }));
         } catch (err) {
             console.error("Could not refresh battle links:", err);
@@ -94,7 +94,7 @@ export default function Challenges() {
 
         setFinishingBattle(true);
         try {
-            const result = await apiFetchJson(finishLink.href, {
+            const result = await apiFetchHrefJson(finishLink.href, {
                 method: finishLink.method || "POST",
             });
             setBattleResult(result);
@@ -218,7 +218,7 @@ export default function Challenges() {
                             <div className="relative w-full h-64 rounded-xl border border-white/10 mb-5 bg-[#111827] overflow-hidden">
                                 <div className="absolute inset-0 animate-pulse bg-white/5" id={`skeleton-${battle.monster_id}`} />
                                 <img
-                                    src={`${API_URL}/monsters/${battle.monster_id}/image`}
+                                    src={`${API_BASE_URL}/monsters/${battle.monster_id}/image`}
                                     alt={monster?.name || battle.monster_id}
                                     className="w-full h-full object-contain"
                                     onLoad={() => {
@@ -325,7 +325,7 @@ function ChallengeItem({challenge, canFinish, onFinished}) {
         setFinishing(true);
         setFinishError("");
         try {
-            const updated = await apiFetchJson(finishLink.href, {
+            const updated = await apiFetchHrefJson(finishLink.href, {
                 method: finishLink.method || "POST",
             });
             onFinished(updated);

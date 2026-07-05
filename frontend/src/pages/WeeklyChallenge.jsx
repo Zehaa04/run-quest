@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, apiFetchJson } from "../utils/api";
+import { apiFetch, apiFetchJson, apiFetchHrefJson } from "../utils/api";
 
 function parseLocalDate(dateValue) {
   if (typeof dateValue === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
@@ -150,7 +150,7 @@ export default function WeeklyChallenge() {
     setFinishError("");
 
     try {
-      const updated = await apiFetchJson(finishLink.href, {
+      const updated = await apiFetchHrefJson(finishLink.href, {
         method: finishLink.method || "POST",
       });
       setChallenge(updated);
