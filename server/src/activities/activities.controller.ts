@@ -1,5 +1,5 @@
-import { 
-  Controller, Get, Param, Post, Query, Req, UseGuards, Header, Patch, Body, HttpException
+import {
+  Controller, Get, Param, Post, Query, Req, UseGuards, Header, Patch, Body, HttpException, Res
 } from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth-guard';
@@ -9,6 +9,7 @@ import { PatchActivityDto } from "./dto/patch-activity.dto";
 import { PatchActivityMetricsDto } from "./dto/patch-activity-metrics.dto";
 import { DevOnlyGuard } from "../auth/guards/dev-only.guard";
 import { StravaService } from '../integrations/strava/strava.service';
+import type { Response } from 'express';
 
 @Controller('activities')
 export class ActivitiesController {
@@ -71,133 +72,69 @@ export class ActivitiesController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   async updateActivity(
-    @Req() req: any,
-    @Param('id') activityId: string,
-    @Body() updateData: PatchActivityDto,
+      @Req() req: any,
+      @Param('id') activityId: string,
+      @Body() updateData: PatchActivityDto,
+      @Res({ passthrough: true }) res: Response,
   ) {
     const userId = req.user.id;
 
-    const updatedLocalActivity = await this.activitiesService.update(
-      activityId,
-      userId,
-      updateData,
-    );
+    const activity = await this.activitiesService.update(activityId, userId, updateData);
 
-    let stravaUpdateResult = null;
-    let stravaError: { message: string; status: number } | null = null;
-    
+    let syncFailed = false;
     try {
-      stravaUpdateResult = await this.stravaService.updateActivityOnStrava(
-        userId,
-        Number(activityId),
-        {
-          name: updateData.name,
-          description: updateData.description,
-          type: updateData.type,
-          private: updateData.private,
-          gear_id: updateData.gear_id,
-        },
-      );
+      await this.stravaService.updateActivityOnStrava(userId, Number(activityId), {
+        name: updateData.name,
+        description: updateData.description,
+        type: updateData.type,
+        private: updateData.private,
+        gear_id: updateData.gear_id,
+      });
     } catch (error) {
+      syncFailed = true;
       console.error(`Strava sync failed for activity ${activityId}:`, error);
-      
-      if (error instanceof HttpException) {
-        stravaError = {
-          message: error.message,
-          status: error.getStatus(),
-        };
-      } else if (error instanceof Error) {
-        stravaError = {
-          message: error.message,
-          status: 500,
-        };
-      } else {
-        stravaError = {
-          message: 'Unknown error occurred during Strava sync',
-          status: 500,
-        };
-      }
+      const status = error instanceof HttpException ? error.getStatus() : 502;
+      res.setHeader('X-Provider-Sync-Error', String(status));
     }
+    res.setHeader('X-Provider-Sync', syncFailed ? 'failed' : 'ok');
 
-    return toResource(
-      {
-        message: stravaError ? 'Activity updated locally, but Strava sync failed' : 'Activity updated successfully',
-        activity: updatedLocalActivity,
-        stravaSynced: stravaUpdateResult !== null,
-        stravaError: stravaError,
-      },
-      {
-        self: `/activities/${activityId}`,
-        collection: '/activities',
-      },
-    );
+    return toResource(activity, {
+      self: `/activities/${activityId}`,
+      collection: '/activities',
+    });
   }
 
   @Patch(':id/metrics')
   @UseGuards(JwtAuthGuard)
   async updateActivityMetrics(
-    @Req() req: any,
-    @Param('id') activityId: string,
-    @Body() metricsData: PatchActivityMetricsDto,
+      @Req() req: any,
+      @Param('id') activityId: string,
+      @Body() metricsData: PatchActivityMetricsDto,
+      @Res({ passthrough: true }) res: Response,
   ) {
     const userId = req.user.id;
 
-    const updatedActivity = await this.activitiesService.update(
-      activityId,
-      userId,
-      metricsData,
-    );
+    const activity = await this.activitiesService.update(activityId, userId, metricsData);
 
-    let stravaNoteResult = null;
-    let stravaError: { message: string; status: number } | null = null;
-    
+    let noteSync: 'ok' | 'failed' | 'skipped' = 'skipped';
     try {
-      const stravaActivity = await this.stravaService.getActivityFromStrava(
-        userId,
-        Number(activityId),
-      );
+      const stravaActivity = await this.stravaService.getActivityFromStrava(userId, Number(activityId));
       if (stravaActivity) {
-        const currentDescription = stravaActivity.description || '';
         const note = `\n\n[RunQuest] Metrics updated ${new Date().toLocaleString()}`;
-        stravaNoteResult = await this.stravaService.updateActivityOnStrava(
-          userId,
-          Number(activityId),
-          { description: currentDescription + note },
-        );
+        await this.stravaService.updateActivityOnStrava(userId, Number(activityId), {
+          description: (stravaActivity.description || '') + note,
+        });
+        noteSync = 'ok';
       }
     } catch (error) {
-      console.log(`Could not update Strava description for activity ${activityId}:`, error);
-      
-      if (error instanceof HttpException) {
-        stravaError = {
-          message: error.message,
-          status: error.getStatus(),
-        };
-      } else if (error instanceof Error) {
-        stravaError = {
-          message: error.message,
-          status: 500,
-        };
-      } else {
-        stravaError = {
-          message: 'Unknown error occurred while updating Strava note',
-          status: 500,
-        };
-      }
+      noteSync = 'failed';
+      console.log(`Could not update Strava note for activity ${activityId}:`, error);
     }
+    res.setHeader('X-Provider-Sync', noteSync);
 
-    return toResource(
-      {
-        message: 'Activity metrics updated successfully',
-        activity: updatedActivity,
-        stravaNoteAdded: stravaNoteResult !== null,
-        stravaError: stravaError,
-        note: 'Strava API does not support updating distance, time, or elevation. Changes are only reflected in our system.',
-      },
-      {
-        self: `/activities/${activityId}/metrics`,
-        collection: '/activities',
-      },
-    );
+    return toResource(activity, {
+      self: `/activities/${activityId}/metrics`,
+      collection: '/activities',
+    });
   }
 }

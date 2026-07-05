@@ -22,9 +22,9 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      DB_USER: my_user
+      DB_USERNAME: my_user
       DB_PASSWORD: my_password
-      DB_NAME: my_database
+      DB_DATABSE: my_database
       NODE_ENV: development
       PORT: 3000
       FRONTEND_URL: http://localhost:5173

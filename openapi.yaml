@@ -435,10 +435,14 @@ paths:
       responses:
         "200":
           description: Aktivität erfolgreich aktualisiert
+          headers:
+            X-Provider-Sync:
+              description: Status der Strava-Synchronisation (ok | failed)
+              schema: { type: string, enum: [ ok, failed ] }
           content:
             application/hal+json:
               schema:
-                $ref: "#/components/schemas/ActivityUpdateResource"
+                $ref: "#/components/schemas/ActivityResource"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -483,10 +487,14 @@ paths:
       responses:
         "200":
           description: Metriken erfolgreich aktualisiert
+          headers:
+            X-Provider-Sync:
+              description: Status der Strava-Notiz (ok | failed | skipped)
+              schema: { type: string, enum: [ ok, failed, skipped ] }
           content:
             application/hal+json:
               schema:
-                $ref: "#/components/schemas/ActivityMetricsUpdateResource"
+                $ref: "#/components/schemas/ActivityResource"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1819,54 +1827,6 @@ components:
         total_elevation_gain:
           type: number
           minimum: 0
-
-    ActivityUpdateResource:
-      type: object
-      properties:
-        message:
-          type: string
-          example: Activity updated successfully
-        activity:
-          $ref: "#/components/schemas/Activity"
-        stravaSynced:
-          type: boolean
-          description: Ob die Änderung an Strava synchronisiert wurde
-        stravaError:
-          type: object
-          nullable: true
-          properties:
-            message:
-              type: string
-            status:
-              type: integer
-          description: Fehlerdetails bei fehlgeschlagener Strava-Synchronisation
-        _links:
-          type: object
-          properties:
-            self:
-              $ref: "#/components/schemas/HalLink"
-            collection:
-              $ref: "#/components/schemas/HalLink"
-
-    ActivityMetricsUpdateResource:
-      type: object
-      properties:
-        message:
-          type: string
-          example: Activity metrics updated successfully
-        activity:
-          $ref: "#/components/schemas/Activity"
-        note:
-          type: string
-          description: Hinweis zur Strava-API-Einschränkung
-          example: Strava API does not support updating distance, time, or elevation. Changes are only reflected in our system.
-        _links:
-          type: object
-          properties:
-            self:
-              $ref: "#/components/schemas/HalLink"
-            collection:
-              $ref: "#/components/schemas/HalLink"
 
     # ── Battles ───────────────────────────────────
 

@@ -155,7 +155,7 @@ export default function Activities() {
 
             if (!metricsResponse.ok) {
                 const errorData = await metricsResponse.json().catch(() => ({}));
-                throw new Error(errorData.message || 'Failed to update activity metrics');
+                throw new Error(errorData.detail || errorData.title || 'Failed to update activity metrics');
             }
 
             if (newName !== editingActivity.name) {

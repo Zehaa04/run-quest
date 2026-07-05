@@ -21,6 +21,7 @@ export class AuthController {
 
     @Post('refresh')
     @UseGuards(RefreshTokenGuard)
+    @HttpCode(200)
     async refresh(@Req() req) {
         const login = await this.authService.refreshTokens(req.user);
 
