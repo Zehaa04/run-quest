@@ -16,6 +16,10 @@ info:
     ## HAL-Format
     Ressourcen enthalten `_links` für Navigation. Collections verwenden `_embedded`.
 
+    ## Versionierung
+    Die API ist über einen URI-Prefix versioniert (`/v1/...`). Der Root-Endpunkt (`/`)
+    bleibt versionslos und dient als Einstiegspunkt für die Discovery über HATEOAS-Links.
+
 servers:
   - url: http://localhost:3000
     description: Lokale Entwicklungsumgebung
@@ -72,7 +76,7 @@ paths:
   # AUTH
   # ─────────────────────────────────────────────
 
-  /auth/token:
+  /v1/auth/token:
     post:
       tags: [ Auth ]
       summary: Login via OAuth 2.0 (PKCE)
@@ -98,7 +102,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /auth/refresh:
+  /v1/auth/refresh:
     post:
       tags: [Auth]
       summary: Access-Token erneuern
@@ -118,7 +122,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /auth/logout:
+  /v1/auth/logout:
     post:
       tags: [Auth]
       summary: Logout
@@ -138,7 +142,7 @@ paths:
   # USERS
   # ─────────────────────────────────────────────
 
-  /users/me:
+  /v1/users/me:
     get:
       tags: [Users]
       summary: Eigenes Profil abrufen
@@ -183,7 +187,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /users/me/game-progress:
+  /v1/users/me/game-progress:
     get:
       tags: [Users]
       summary: Game-Progress des eigenen Profils abrufen
@@ -211,7 +215,7 @@ paths:
   # CHARACTERS
   # ─────────────────────────────────────────────
 
-  /characters:
+  /v1/characters:
     get:
       tags: [Characters]
       summary: Alle Charaktere des Benutzers abrufen
@@ -256,7 +260,7 @@ paths:
               description: URL des neu erstellten Charakters
               schema:
                 type: string
-                example: /characters/42
+                example: /v1/characters/42
           content:
             application/hal+json:
               schema:
@@ -268,7 +272,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /characters/{id}:
+  /v1/characters/{id}:
     get:
       tags: [Characters]
       summary: Einzelnen Charakter abrufen
@@ -363,7 +367,7 @@ paths:
   # ACTIVITIES
   # ─────────────────────────────────────────────
 
-  /activities:
+  /v1/activities:
     get:
       tags: [Activities]
       summary: Aktivitäten des Benutzers abrufen (paginiert)
@@ -396,7 +400,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /activities/{id}:
+  /v1/activities/{id}:
     get:
       tags: [Activities]
       summary: Einzelne Aktivität abrufen
@@ -478,7 +482,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /activities/{id}/metrics:
+  /v1/activities/{id}/metrics:
     patch:
       tags: [Activities]
       summary: Aktivitätsmetriken aktualisieren
@@ -530,7 +534,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /activities/seed:
+  /v1/activities/seed:
     post:
       tags: [Activities]
       summary: Testdaten seeden (nur Entwicklung)
@@ -554,7 +558,7 @@ paths:
   # BATTLES
   # ─────────────────────────────────────────────
 
-  /battles/{id}:
+  /v1/battles/{id}:
     get:
       tags: [Battles]
       summary: Battle abrufen
@@ -584,7 +588,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /battles/{id}/challenges:
+  /v1/battles/{id}/challenges:
     get:
       tags: [Battles]
       summary: Challenges eines Battles abrufen
@@ -614,7 +618,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /battles/{id}/finish:
+  /v1/battles/{id}/finish:
     post:
       tags: [Battles]
       summary: Battle abschließen (Controller-Ressource)
@@ -661,7 +665,7 @@ paths:
   # CHALLENGES
   # ─────────────────────────────────────────────
 
-  /challenges/{id}:
+  /v1/challenges/{id}:
     get:
       tags: [Challenges]
       summary: Challenge abrufen
@@ -691,7 +695,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /challenges/{id}/status:
+  /v1/challenges/{id}/status:
     get:
       tags: [Challenges]
       summary: Status einer Challenge prüfen
@@ -722,7 +726,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /challenges/{id}/finish:
+  /v1/challenges/{id}/finish:
     post:
       tags: [Challenges]
       summary: Challenge abschließen (Controller-Ressource)
@@ -763,7 +767,7 @@ paths:
   # WEEKLY CHALLENGES
   # ─────────────────────────────────────────────
 
-  /weekly-challenges:
+  /v1/weekly-challenges:
     get:
       tags: [WeeklyChallenges]
       summary: Aktuelle Weekly Challenge abrufen
@@ -817,7 +821,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly-challenges/history:
+  /v1/weekly-challenges/history:
     get:
       tags: [WeeklyChallenges]
       summary: Weekly-Challenge-Historie abrufen
@@ -850,7 +854,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly-challenges/summary:
+  /v1/weekly-challenges/summary:
     get:
       tags: [WeeklyChallenges]
       summary: Weekly-Challenge-Zusammenfassung abrufen
@@ -874,7 +878,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly-challenges/{id}:
+  /v1/weekly-challenges/{id}:
     get:
       tags: [WeeklyChallenges]
       summary: Weekly Challenge abrufen
@@ -904,7 +908,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly-challenges/{id}/status:
+  /v1/weekly-challenges/{id}/status:
     get:
       tags: [WeeklyChallenges]
       summary: Status einer Weekly Challenge prüfen
@@ -934,7 +938,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /weekly-challenges/{id}/finish:
+  /v1/weekly-challenges/{id}/finish:
     post:
       tags: [WeeklyChallenges]
       summary: Weekly Challenge abschließen
@@ -970,7 +974,7 @@ paths:
   # ROADMAPS
   # ─────────────────────────────────────────────
 
-  /roadmaps/{id}:
+  /v1/roadmaps/{id}:
     get:
       tags: [Roadmaps]
       summary: Roadmap abrufen
@@ -1005,7 +1009,7 @@ paths:
   # MONSTERS
   # ─────────────────────────────────────────────
 
-  /monsters:
+  /v1/monsters:
     get:
       tags: [Monsters]
       summary: Monster-Liste abrufen (paginiert)
@@ -1045,7 +1049,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /monsters/{monsterId}:
+  /v1/monsters/{monsterId}:
     get:
       tags: [Monsters]
       summary: Einzelnes Monster abrufen
@@ -1084,7 +1088,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /monsters/{monsterId}/image:
+  /v1/monsters/{monsterId}/image:
     get:
       tags:
         - Monsters
@@ -1124,7 +1128,7 @@ paths:
   # RACES
   # ─────────────────────────────────────────────
 
-  /races:
+  /v1/races:
     get:
       tags: [Races]
       summary: Rassen-Liste abrufen
@@ -1160,7 +1164,7 @@ paths:
   # CLASSES
   # ─────────────────────────────────────────────
 
-  /classes:
+  /v1/classes:
     get:
       tags: [Classes]
       summary: Klassen-Liste abrufen
@@ -1196,7 +1200,7 @@ paths:
   # Activity Integration
   # ─────────────────────────────────────────────
 
-  /integrations/authorization:
+  /v1/integrations/authorization:
     get:
       tags: [Integrations]
       summary: Autorisierungs-URL abrufen
@@ -1223,7 +1227,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /integrations/callback:
+  /v1/integrations/callback:
     get:
       tags: [Integrations]
       summary: Activity Provider OAuth-Callback
@@ -1248,7 +1252,7 @@ paths:
         "302":
           description: Weiterleitung zum Frontend (`/profile?integration_response=connected` oder `/profile?integration_response=error`)
 
-  /integrations/synchronizations:
+  /v1/integrations/synchronizations:
     post:
       tags: [Integrations]
       summary: Aktivitäten synchronisieren (Controller-Ressource)
@@ -1279,7 +1283,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /integrations/status:
+  /v1/integrations/status:
     get:
       tags: [Integrations]
       summary: Activity-Provider-Verbindungsstatus abrufen
@@ -1303,7 +1307,7 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /integrations:
+  /v1/integrations:
     delete:
       tags: [Integrations]
       summary: Integration trennen
@@ -1519,7 +1523,7 @@ components:
           type: string
           format: uri
           description: URI der betroffenen Ressource oder Operation
-          example: /characters/99
+          example: /v1/characters/99
 
     # ── HAL Primitives ────────────────────────────
 

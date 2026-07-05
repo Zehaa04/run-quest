@@ -41,10 +41,10 @@ export class ActivitiesController {
         },
       },
       {
-        self: `/activities?page=${result.page}&limit=${result.limit}`,
-        next: result.page < totalPages ? `/activities?page=${result.page + 1}&limit=${result.limit}` : undefined,
-        prev: result.page > 1 ? `/activities?page=${result.page - 1}&limit=${result.limit}` : undefined,
-        stravaSync: { href: '/integrations/synchronizations', method: 'POST' },
+        self: `/v1/activities?page=${result.page}&limit=${result.limit}`,
+        next: result.page < totalPages ? `/v1/activities?page=${result.page + 1}&limit=${result.limit}` : undefined,
+        prev: result.page > 1 ? `/v1/activities?page=${result.page - 1}&limit=${result.limit}` : undefined,
+        stravaSync: { href: '/v1/integrations/synchronizations', method: 'POST' },
       },
     );
   }
@@ -57,8 +57,8 @@ export class ActivitiesController {
     const activity = await this.activitiesService.findOne(userId, id);
 
     return toResource(activity, {
-      self: `/activities/${id}`,
-      collection: '/activities',
+      self: `/v1/activities/${id}`,
+      collection: '/v1/activities',
     });
   }
 
@@ -99,8 +99,8 @@ export class ActivitiesController {
     res.setHeader('X-Provider-Sync', syncFailed ? 'failed' : 'ok');
 
     return toResource(activity, {
-      self: `/activities/${activityId}`,
-      collection: '/activities',
+      self: `/v1/activities/${activityId}`,
+      collection: '/v1/activities',
     });
   }
 
@@ -133,8 +133,8 @@ export class ActivitiesController {
     res.setHeader('X-Provider-Sync', noteSync);
 
     return toResource(activity, {
-      self: `/activities/${activityId}/metrics`,
-      collection: '/activities',
+      self: `/v1/activities/${activityId}/metrics`,
+      collection: '/v1/activities',
     });
   }
 }

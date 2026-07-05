@@ -21,9 +21,9 @@ export class RoadmapsController {
           battles: (roadmap.battles || []).map((battle: any) => this.toBattleResource(battle)),
         },
         {
-          self: `/roadmaps/${roadmap.id}`,
-          character: roadmap.character?.id ? `/characters/${roadmap.character.id}` : undefined,
-          currentBattle: roadmap.current_battle?.id ? `/battles/${roadmap.current_battle.id}` : undefined,
+          self: `/v1/roadmaps/${roadmap.id}`,
+          character: roadmap.character?.id ? `/v1/characters/${roadmap.character.id}` : undefined,
+          currentBattle: roadmap.current_battle?.id ? `/v1/battles/${roadmap.current_battle.id}` : undefined,
         },
     );
   }
@@ -40,19 +40,19 @@ export class RoadmapsController {
           challenges: (battle.challenges || []).map((challenge: any) => this.toChallengeResource(challenge)),
         },
         {
-          self: `/battles/${battle.id}`,
-          challenges: `/battles/${battle.id}/challenges`,
-          finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'POST' } : undefined,
-          monster: battle.monster_id ? `/monsters/${battle.monster_id}` : undefined,
+          self: `/v1/battles/${battle.id}`,
+          challenges: `/v1/battles/${battle.id}/challenges`,
+          finish: canFinish ? { href: '/v1/battles/' + battle.id + '/finish', method: 'POST' } : undefined,
+          monster: battle.monster_id ? `/v1/monsters/${battle.monster_id}` : undefined,
         },
     );
   }
 
   private toChallengeResource(challenge: any) {
     return toResource(challenge, {
-      self: `/challenges/${challenge.id}`,
-      status: `/challenges/${challenge.id}/status`,
-      finish: !challenge.finished ? { href: '/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
+      self: `/v1/challenges/${challenge.id}`,
+      status: `/v1/challenges/${challenge.id}/status`,
+      finish: !challenge.finished ? { href: '/v1/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
     });
   }
 }

@@ -36,8 +36,8 @@ export class BattlesController {
                 },
             },
             {
-                self: `/battles/${battle.id}/challenges`,
-                battle: `/battles/${battle.id}`,
+                self: `/v1/battles/${battle.id}/challenges`,
+                battle: `/v1/battles/${battle.id}`,
             },
         );
     }
@@ -63,10 +63,10 @@ export class BattlesController {
         };
 
         return toResource(response, {
-            self: { href: `/battles/${id}/finish`, method: 'POST' },
-            battle: `/battles/${id}`,
+            self: { href: `/v1/battles/${id}/finish`, method: 'POST' },
+            battle: `/v1/battles/${id}`,
             roadmap: result.battle?.roadmap?.id
-                ? `/roadmaps/${result.battle.roadmap.id}`
+                ? `/v1/roadmaps/${result.battle.roadmap.id}`
                 : undefined,
         });
     }
@@ -78,18 +78,18 @@ export class BattlesController {
             && (battle.progression ?? 0) >= (battle.total_distance ?? 0);
 
         return toResource(battle, {
-            self: '/battles/' + battle.id,
-            challenges: '/battles/' + battle.id + '/challenges',
-            finish: canFinish ? { href: '/battles/' + battle.id + '/finish', method: 'POST' } : undefined,
-            roadmap: battle.roadmap?.id ? '/roadmaps/' + battle.roadmap.id : undefined,
-            monster: battle.monster_id ? '/monsters/' + battle.monster_id : undefined,
+            self: '/v1/battles/' + battle.id,
+            challenges: '/v1/battles/' + battle.id + '/challenges',
+            finish: canFinish ? { href: '/v1/battles/' + battle.id + '/finish', method: 'POST' } : undefined,
+            roadmap: battle.roadmap?.id ? '/v1/roadmaps/' + battle.roadmap.id : undefined,
+            monster: battle.monster_id ? '/v1/monsters/' + battle.monster_id : undefined,
         });
     }
 
     private addChallengeLinks(challenge: any) {
         return toResource(challenge, {
-            self: `/challenges/${challenge.id}`,
-            status: `/challenges/${challenge.id}/status`,
+            self: `/v1/challenges/${challenge.id}`,
+            status: `/v1/challenges/${challenge.id}/status`,
         });
     }
 }

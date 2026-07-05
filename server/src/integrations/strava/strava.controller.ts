@@ -42,9 +42,9 @@ export class StravaController {
         authorizationUrl: authUrl,
       },
       {
-        self: '/integrations/authorization',
+        self: '/v1/integrations/authorization',
         authorizationUrl: authUrl,
-        callback: '/integrations/callback',
+        callback: '/v1/integrations/callback',
       },
     );
   }
@@ -101,9 +101,9 @@ export class StravaController {
     return toResource(
       { message: 'Sync started. Check activities list later.' },
       {
-        self: { href: '/integrations/synchronizations', method: 'POST' },
-        activities: '/activities',
-        character: activeCharacter ? '/characters/' + activeCharacter.id : '/characters',
+        self: { href: '/v1/integrations/synchronizations', method: 'POST' },
+        activities: '/v1/activities',
+        character: activeCharacter ? '/v1/characters/' + activeCharacter.id : '/v1/characters',
       },
     );
   }
@@ -124,9 +124,9 @@ export class StravaController {
     const status = await this.stravaService.checkConnection(userId);
 
     return toResource(status, {
-      self: '/integrations/status',
-      authorize: !status.connected ? { href: '/integrations/authorization', method: 'GET' } : undefined,
-      disconnect: status.connected ? { href: '/integrations', method: 'DELETE' } : undefined,
+      self: '/v1/integrations/status',
+      authorize: !status.connected ? { href: '/v1/integrations/authorization', method: 'GET' } : undefined,
+      disconnect: status.connected ? { href: '/v1/integrations', method: 'DELETE' } : undefined,
     });
   }
 

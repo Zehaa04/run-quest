@@ -30,14 +30,14 @@ export class ChallengesController {
             {
                 canFinish: activity !== null,
                 activity: activity ? toResource(activity, {
-                    self: `/activities/${activity.id}`,
-                    collection: '/activities',
+                    self: `/v1/activities/${activity.id}`,
+                    collection: '/v1/activities',
                 }) : null,
             },
             {
-                self: `/challenges/${id}/status`,
-                challenge: `/challenges/${id}`,
-                finish: activity ? { href: `/challenges/${id}/finish`, method: 'POST' } : undefined,
+                self: `/v1/challenges/${id}/status`,
+                challenge: `/v1/challenges/${id}`,
+                finish: activity ? { href: `/v1/challenges/${id}/finish`, method: 'POST' } : undefined,
             },
         );
     }
@@ -58,12 +58,12 @@ export class ChallengesController {
             .find((candidate: any) => !candidate.finished);
 
         return toResource(challenge, {
-            self: '/challenges/' + challenge.id,
-            status: '/challenges/' + challenge.id + '/status',
-            finish: !challenge.finished ? { href: '/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
-            battle: challenge.battle?.id ? '/battles/' + challenge.battle.id : undefined,
-            nextChallenge: nextChallenge ? '/challenges/' + nextChallenge.id : undefined,
-            activity: challenge.used_activity_id ? '/activities/' + challenge.used_activity_id : undefined,
+            self: '/v1/challenges/' + challenge.id,
+            status: '/v1/challenges/' + challenge.id + '/status',
+            finish: !challenge.finished ? { href: '/v1/challenges/' + challenge.id + '/finish', method: 'POST' } : undefined,
+            battle: challenge.battle?.id ? '/v1/battles/' + challenge.battle.id : undefined,
+            nextChallenge: nextChallenge ? '/v1/challenges/' + nextChallenge.id : undefined,
+            activity: challenge.used_activity_id ? '/v1/activities/' + challenge.used_activity_id : undefined,
         });
     }
 }

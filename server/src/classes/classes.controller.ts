@@ -19,13 +19,13 @@ export class ClassesController {
                 total: classes.count,
                 _embedded: {
                     classes: (classes.results || []).map((item: any) => toResource(item, {
-                        collection: '/classes',
+                        collection: '/v1/classes',
                         dndApi: item.url,
                     })),
                 },
             },
             {
-                self: '/classes',
+                self: '/v1/classes',
             },
         );
     }

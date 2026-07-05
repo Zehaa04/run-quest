@@ -16,7 +16,7 @@ export class AuthController {
     async googleToken(@Body() dto: GoogleTokenDto) {
         const login = await this.authService.loginWithGoogle(dto);
 
-        return this.toLoginResource(login, '/auth/token');
+        return this.toLoginResource(login, '/v1/auth/token');
     }
 
     @Post('refresh')
@@ -25,7 +25,7 @@ export class AuthController {
     async refresh(@Req() req) {
         const login = await this.authService.refreshTokens(req.user);
 
-        return this.toLoginResource(login, '/auth/refresh');
+        return this.toLoginResource(login, '/v1/auth/refresh');
     }
 
     @Post('logout')
@@ -38,12 +38,12 @@ export class AuthController {
     private toLoginResource(login: LoginResponse, self: string) {
         return toResource(login, {
             self,
-            profile: '/users/me',
-            refresh: { href: '/auth/refresh', method: 'POST' },
-            logout: { href: '/auth/logout', method: 'POST' },
-            characters: '/characters',
-            activities: '/activities',
-            integrations: '/integrations/authorization',
+            profile: '/v1/users/me',
+            refresh: { href: '/v1/auth/refresh', method: 'POST' },
+            logout: { href: '/v1/auth/logout', method: 'POST' },
+            characters: '/v1/characters',
+            activities: '/v1/activities',
+            integrations: '/v1/integrations/authorization',
         });
     }
 }

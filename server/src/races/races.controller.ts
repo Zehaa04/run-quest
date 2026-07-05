@@ -19,13 +19,13 @@ export class RacesController {
                 total: races.count,
                 _embedded: {
                     races: (races.results || []).map((item: any) => toResource(item, {
-                        collection: '/races',
+                        collection: '/v1/races',
                         dndApi: item.url,
                     })),
                 },
             },
             {
-                self: '/races',
+                self: '/v1/races',
             },
         );
     }

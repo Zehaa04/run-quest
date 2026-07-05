@@ -29,9 +29,9 @@ export class MonstersController {
                 },
             },
             {
-                self: `/monsters?page=${pagedData.page}&limit=${pagedData.limit}`,
-                next: pagedData.page < totalPages ? `/monsters?page=${pagedData.page + 1}&limit=${pagedData.limit}` : undefined,
-                prev: pagedData.page > 1 ? `/monsters?page=${pagedData.page - 1}&limit=${pagedData.limit}` : undefined,
+                self: `/v1/monsters?page=${pagedData.page}&limit=${pagedData.limit}`,
+                next: pagedData.page < totalPages ? `/v1/monsters?page=${pagedData.page + 1}&limit=${pagedData.limit}` : undefined,
+                prev: pagedData.page > 1 ? `/v1/monsters?page=${pagedData.page - 1}&limit=${pagedData.limit}` : undefined,
             },
         );
     }
@@ -43,8 +43,8 @@ export class MonstersController {
         const monster = await this.monstersService.getMonsterById(monsterId);
 
         return toResource(monster, {
-            self: `/monsters/${monsterId}`,
-            collection: '/monsters',
+            self: `/v1/monsters/${monsterId}`,
+            collection: '/v1/monsters',
             dndApi: monster.url,
         });
     }
@@ -70,8 +70,8 @@ export class MonstersController {
 
     private toMonsterListItem(monster: any) {
         return toResource(monster, {
-            self: `/monsters/${monster.index}`,
-            collection: '/monsters',
+            self: `/v1/monsters/${monster.index}`,
+            collection: '/v1/monsters',
             dndApi: monster.url,
         });
     }

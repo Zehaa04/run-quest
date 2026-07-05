@@ -21,10 +21,10 @@ export class UsersController {
     const profile = await this.usersService.findProfile(req.user.id);
 
     return toResource(profile, {
-      self: '/users/me',
-      characters: '/characters',
-      activities: '/activities',
-      stravaStatus: '/integrations/status',
+      self: '/v1/users/me',
+      characters: '/v1/characters',
+      activities: '/v1/activities',
+      stravaStatus: '/v1/integrations/status',
     });
   }
 

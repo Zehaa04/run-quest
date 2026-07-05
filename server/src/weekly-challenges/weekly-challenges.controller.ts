@@ -85,26 +85,26 @@ export class WeeklyChallengesController {
       },
       {
         self:
-          '/weekly-challenges/history?page=' +
+          '/v1/weekly-challenges/history?page=' +
           result.page +
           '&limit=' +
           result.limit,
         next:
           result.page < totalPages
-            ? '/weekly-challenges/history?page=' +
+            ? '/v1/weekly-challenges/history?page=' +
               (result.page + 1) +
               '&limit=' +
               result.limit
             : undefined,
         prev:
           result.page > 1
-            ? '/weekly-challenges/history?page=' +
+            ? '/v1/weekly-challenges/history?page=' +
               (result.page - 1) +
               '&limit=' +
               result.limit
             : undefined,
-        current: '/weekly-challenges',
-        create: { href: '/weekly-challenges', method: 'POST' },
+        current: '/v1/weekly-challenges',
+        create: { href: '/v1/weekly-challenges', method: 'POST' },
       },
     );
   }
@@ -123,9 +123,9 @@ export class WeeklyChallengesController {
         finished_count: finishedCount,
       },
       {
-        self: '/weekly-challenges/summary',
-        current: '/weekly-challenges',
-        history: '/weekly-challenges/history',
+        self: '/v1/weekly-challenges/summary',
+        current: '/v1/weekly-challenges',
+        history: '/v1/weekly-challenges/history',
       },
     );
   }
@@ -167,12 +167,12 @@ export class WeeklyChallengesController {
         completed_battles: challenge.completed_battles,
       },
       {
-        self: '/weekly-challenges/' + challenge.id + '/status',
-        weeklyChallenge: '/weekly-challenges/' + challenge.id,
-        current: '/weekly-challenges',
+        self: '/v1/weekly-challenges/' + challenge.id + '/status',
+        weeklyChallenge: '/v1/weekly-challenges/' + challenge.id,
+        current: '/v1/weekly-challenges',
         finish: canFinish
           ? {
-              href: '/weekly-challenges/' + challenge.id + '/finish',
+              href: '/v1/weekly-challenges/' + challenge.id + '/finish',
               method: 'POST',
             }
           : undefined,
@@ -220,13 +220,13 @@ export class WeeklyChallengesController {
     };
 
     return toResource(resource, {
-      self: '/weekly-challenges/' + challenge.id,
-      current: '/weekly-challenges',
-      create: { href: '/weekly-challenges', method: 'POST' },
-      status: '/weekly-challenges/' + challenge.id + '/status',
+      self: '/v1/weekly-challenges/' + challenge.id,
+      current: '/v1/weekly-challenges',
+      create: { href: '/v1/weekly-challenges', method: 'POST' },
+      status: '/v1/weekly-challenges/' + challenge.id + '/status',
       finish: this.canFinish(challenge)
         ? {
-            href: '/weekly-challenges/' + challenge.id + '/finish',
+            href: '/v1/weekly-challenges/' + challenge.id + '/finish',
             method: 'POST',
           }
         : undefined,

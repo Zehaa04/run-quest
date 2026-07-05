@@ -33,7 +33,7 @@ export class CharactersController {
     const character = await this.charactersService.create(userId, createCharacterDto);
     const characterResource = this.toCharacterResource(character);
 
-    res.setHeader('Location', `/characters/${characterResource.id}`);
+    res.setHeader('Location', `/v1/characters/${characterResource.id}`);
 
     return characterResource;
   }
@@ -53,8 +53,8 @@ export class CharactersController {
           },
         },
         {
-          self: '/characters',
-          create: { href: '/characters', method: 'POST' },
+          self: '/v1/characters',
+          create: { href: '/v1/characters', method: 'POST' },
         },
     );
   }
@@ -92,19 +92,19 @@ export class CharactersController {
 
   private characterLinks(character: any) {
     const battles = character.roadmap?.current_battle?.id
-      ? "/battles/" + character.roadmap.current_battle.id
+      ? "/v1/battles/" + character.roadmap.current_battle.id
       : undefined;
 
     return {
-      self: "/characters/" + character.id,
-      collection: "/characters",
-      roadmap: character.roadmap?.id ? "/roadmaps/" + character.roadmap.id : undefined,
+      self: "/v1/characters/" + character.id,
+      collection: "/v1/characters",
+      roadmap: character.roadmap?.id ? "/v1/roadmaps/" + character.roadmap.id : undefined,
       battles: character.active ? battles : undefined,
       activate: !character.active
-          ? { href: "/characters/" + character.id, method: "PATCH" }
+          ? { href: "/v1/characters/" + character.id, method: "PATCH" }
           : undefined,
-      update: { href: "/characters/" + character.id, method: "PATCH" },
-      delete: { href: "/characters/" + character.id, method: "DELETE" },
+      update: { href: "/v1/characters/" + character.id, method: "PATCH" },
+      delete: { href: "/v1/characters/" + character.id, method: "DELETE" },
     };
   }
 }
