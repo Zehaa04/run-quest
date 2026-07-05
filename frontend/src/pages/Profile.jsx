@@ -89,24 +89,35 @@ export default function Profile() {
   const [error, setError] = useState("");
   const [integrationStatus, setIntegrationStatus] = useState(null);
   const [weeklyChallengeSummary, setWeeklyChallengeSummary] = useState({ finished_count: 0 });
+  const [gameProgress, setGameProgress] = useState({
+    charactersCount: 0,
+    finishedChallengesCount: 0,
+    finishedBattlesCount: 0,
+  });
 
   useEffect(() => {
     async function loadProfile() {
       try {
-        const [userData, characterData, stravaStatus, weeklySummary] = await Promise.all([
+        const [userData, characterData, stravaStatus, weeklySummary, gameProgressData] = await Promise.all([
           apiFetchJson("/users/me"),
           apiFetchJson("/characters"),
           apiFetchJson("/integrations/status"),
           apiFetchJson("/weekly-challenges/summary"),
+          apiFetchJson("/users/me/game-progress"),
         ]);
 
         const characters = characterData._embedded?.characters ?? [];
         const active = characters.find((character) => character.active) || characters[0];
         let battles = [];
 
+        // Only load battles for active character for progress display (not for counting)
         if (active?.roadmap?.id) {
-          const roadmap = await apiFetchJson(`/roadmaps/${active.roadmap.id}`);
-          battles = roadmap.battles || [];
+          try {
+            const roadmap = await apiFetchJson(`/roadmaps/${active.roadmap.id}`);
+            battles = roadmap.battles || [];
+          } catch (error) {
+            console.warn(`Failed to load roadmap for active character ${active.id}:`, error);
+          }
         }
 
         setUser(userData);
@@ -115,6 +126,7 @@ export default function Profile() {
         setStravaConnected(Boolean(stravaStatus.connected));
         setStravaUrl(stravaStatus.connectUrl || "");
         setWeeklyChallengeSummary(weeklySummary || { finished_count: 0 });
+        setGameProgress(gameProgressData || { charactersCount: 0, finishedChallengesCount: 0, finishedBattlesCount: 0 });
 
         const params = new URLSearchParams(window.location.search);
         const response = params.get("integration_response");
@@ -138,6 +150,7 @@ export default function Profile() {
     ? characterImages[activeCharacter.image]
     : undefined;
 
+  // Calculate finished challenges and battles from active character's storyline for progress summary display
   const finishedChallenges = storyline.flatMap((battle) => battle.challenges || [])
     .filter((challenge) => challenge.finished);
 
@@ -156,7 +169,8 @@ export default function Profile() {
     0
   );
 
-  const finishedBattles = storyline.filter((battle) => battle.finished).length;
+  // Note: finishedBattles and finishedChallenges for Game Progress now come from backend
+  // The variables below are only used for the active character's progress summary display
   const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.email || "Unknown";
   const weeklyBadge = getWeeklyChallengeBadge(weeklyChallengeSummary.finished_count || 0);
 
@@ -180,9 +194,18 @@ export default function Profile() {
     }
   }
 
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState("");
+
   async function handleDeleteAccount() {
-    const confirmed = window.confirm("Diesen Account wirklich dauerhaft löschen?");
-    if (!confirmed) return;
+    setShowDeleteConfirm(true);
+  }
+
+  async function confirmDeleteAccount() {
+    if (deleteConfirmInput !== "DELETE") {
+      setError("Please type DELETE to confirm account deletion.");
+      return;
+    }
 
     try {
       const response = await apiFetch("/users/me", { method: "DELETE" });
@@ -196,7 +219,15 @@ export default function Profile() {
     } catch (error) {
       console.error(error);
       setError("Account konnte nicht gelöscht werden.");
+    } finally {
+      setShowDeleteConfirm(false);
+      setDeleteConfirmInput("");
     }
+  }
+
+  function cancelDeleteAccount() {
+    setShowDeleteConfirm(false);
+    setDeleteConfirmInput("");
   }
 
   return (
@@ -267,9 +298,9 @@ export default function Profile() {
                 </p>
 
                 <div className="grid md:grid-cols-3 gap-4">
-                  <InfoCard label="Characters" value={characters.length} />
-                  <InfoCard label="Battles" value={storyline.length} />
-                  <InfoCard label="Finished Battles" value={finishedBattles} />
+                  <InfoCard label="Characters" value={gameProgress.charactersCount} />
+                  <InfoCard label="Finished Challenges" value={gameProgress.finishedChallengesCount} />
+                  <InfoCard label="Finished Battles" value={gameProgress.finishedBattlesCount} />
                 </div>
               </div>
             </div>
@@ -334,15 +365,56 @@ export default function Profile() {
                     Connect Strava
                   </a>
                 )}
+              </div>
+
+              <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
+                <h2 className="text-2xl font-semibold mb-4">
+                  Account
+                </h2>
+
+                <p className="text-gray-400 text-sm mb-5">
+                  Deleting your account is permanent and cannot be undone.
+                </p>
 
                 <button
                   type="button"
                   onClick={handleDeleteAccount}
                   disabled={!user?.id}
-                  className="mt-3 block w-full text-center bg-red-600 hover:bg-red-700 disabled:bg-red-900/60 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-sm font-medium transition"
+                  className="block w-full text-center bg-red-600 hover:bg-red-700 disabled:bg-red-900/60 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-sm font-medium transition"
                 >
                   Delete Account
                 </button>
+
+                {showDeleteConfirm && (
+                  <div className="mt-4 p-4 bg-[#111827] rounded-xl border border-red-500/30">
+                    <p className="text-red-400 text-sm mb-3">
+                      Type <strong>DELETE</strong> to confirm account deletion:
+                    </p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={deleteConfirmInput}
+                        onChange={(e) => setDeleteConfirmInput(e.target.value.toUpperCase())}
+                        placeholder="DELETE"
+                        className="flex-1 px-3 py-2 rounded-lg bg-white/10 border border-red-500/30 text-white placeholder:text-gray-500 focus:outline-none focus:border-red-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={confirmDeleteAccount}
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-sm font-medium transition"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelDeleteAccount}
+                        className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg text-sm font-medium transition"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

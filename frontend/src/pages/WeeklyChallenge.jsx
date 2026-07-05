@@ -282,15 +282,17 @@ export default function WeeklyChallenge() {
           <div className="space-y-6">
             <div className="bg-darkSurface rounded-2xl p-6 shadow-lg">
               <h2 className="text-2xl font-semibold mb-4">
-                Time Left
+                {challenge?.isCompleted === true || challenge?.status === 'finished' ? 'Weekly Challenge' : 'Time Left'}
               </h2>
 
               <p className="text-4xl font-bold text-primary">
-                {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s
+                {challenge?.isCompleted === true || challenge?.status === 'finished' ? 'Finished' : `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`}
               </p>
 
               <p className="text-gray-400 text-sm mt-3">
-                The weekly challenge resets at the end of the week.
+                {challenge?.isCompleted === true || challenge?.status === 'finished' 
+                  ? `Next challenge available in ${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`
+                  : 'The weekly challenge resets at the end of the week.'}
               </p>
             </div>
           </div>

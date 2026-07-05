@@ -8,7 +8,7 @@ import { RacesService } from './races.service';
 export class RacesController {
     constructor(private readonly racesService: RacesService) {}
 
-    @Get() // GET /races
+    @Get()
     @CacheTTL(86400 * 1000)
     @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getRaces() {

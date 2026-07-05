@@ -10,7 +10,7 @@ import sharp from "sharp";
 export class MonstersController {
     constructor(private readonly monstersService: MonstersService) { }
 
-    @Get() // GET /monsters?page=1&limit=20
+    @Get()
     @CacheTTL(86400 * 1000)
     @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getMonsters(@Query() query: GetMonstersQueryDto) {
@@ -36,7 +36,7 @@ export class MonstersController {
         );
     }
 
-    @Get(':monsterId') // GET /monsters/:monsterId
+    @Get(':monsterId')
     @CacheTTL(86400 * 1000)
     @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getMonsterById(@Param('monsterId') monsterId: string) {
@@ -49,7 +49,6 @@ export class MonstersController {
         });
     }
 
-    // monsters.controller.ts
     @Get(':monsterId/image')
     @CacheTTL(86400 * 1000)
     @Header('Cache-Control', 'public, max-age=86400, must-revalidate')

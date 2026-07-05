@@ -24,5 +24,7 @@ export class WeeklyChallengeResource {
   finished_at!: Date | null;
   created_at!: Date;
   updated_at!: Date;
+  isCompleted!: boolean;
+  status!: 'active' | 'finished';
   _links!: WeeklyChallengeLinks;
 }

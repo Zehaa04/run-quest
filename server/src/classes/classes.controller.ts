@@ -8,7 +8,7 @@ import { ClassesService } from './classes.service';
 export class ClassesController {
     constructor(private readonly classesService: ClassesService) { }
 
-    @Get() // GET /classes
+    @Get()
     @CacheTTL(86400 * 1000)
     @Header('Cache-Control', 'public, max-age=86400, must-revalidate')
     async getClasses() {

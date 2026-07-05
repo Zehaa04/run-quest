@@ -34,4 +34,13 @@ export class UsersController {
   async removeOwnUser(@Req() req) {
     await this.usersService.remove(req.user.id);
   }
+
+  @Get('me/game-progress')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  async getGameProgress(@Req() req) {
+    const gameProgress = await this.usersService.getGameProgress(req.user.id);
+
+    return gameProgress;
+  }
 }

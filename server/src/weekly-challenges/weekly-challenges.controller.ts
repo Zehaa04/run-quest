@@ -199,6 +199,9 @@ export class WeeklyChallengesController {
   private toWeeklyChallengeResource(
     challenge: WeeklyChallenge,
   ): WeeklyChallengeResource {
+    const isCompleted = challenge.finished || challenge.progression >= 1;
+    const status: 'active' | 'finished' = isCompleted ? 'finished' : 'active';
+
     const resource = {
       id: challenge.id,
       week_start: challenge.week_start,
@@ -212,6 +215,8 @@ export class WeeklyChallengesController {
       finished_at: challenge.finished_at,
       created_at: challenge.created_at,
       updated_at: challenge.updated_at,
+      isCompleted,
+      status,
     };
 
     return toResource(resource, {

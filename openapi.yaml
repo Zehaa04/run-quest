@@ -183,6 +183,30 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /users/me/game-progress:
+    get:
+      tags: [Users]
+      summary: Game-Progress des eigenen Profils abrufen
+      description: Gibt aggregierte RPG-Fortschrittszahlen des authentifizierten Benutzers zurueck.
+      operationId: getGameProgress
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Aggregierte Game-Progress-Statistiken
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameProgress"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   # ─────────────────────────────────────────────
   # CHARACTERS
   # ─────────────────────────────────────────────
@@ -763,6 +787,31 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      tags: [WeeklyChallenges]
+      summary: Aktuelle Weekly Challenge erstellen
+      description: Erstellt die Weekly Challenge für die aktuelle Woche, falls noch keine existiert. Falls bereits eine existiert, wird die bestehende aktuelle Weekly Challenge zurueckgegeben.
+      operationId: createCurrentWeeklyChallenge
+      security:
+        - BearerAuth: []
+      responses:
+        "201":
+          description: Weekly Challenge erfolgreich erstellt oder bestehende aktuelle Weekly Challenge zurückgegeben
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/hal+json:
+              schema:
+                $ref: "#/components/schemas/WeeklyChallengeResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -1584,7 +1633,22 @@ components:
                   $ref: "#/components/schemas/HalLink"
                 integrationStatus:
                   $ref: "#/components/schemas/HalLink"
-
+    GameProgress:
+      type: object
+      properties:
+        charactersCount:
+          type: integer
+          example: 2
+        finishedChallengesCount:
+          type: integer
+          example: 4
+        finishedBattlesCount:
+          type: integer
+          example: 2
+      required:
+        - charactersCount
+        - finishedChallengesCount
+        - finishedBattlesCount
     # ── Characters ────────────────────────────────
 
     Character:
@@ -2050,6 +2114,15 @@ components:
         - $ref: "#/components/schemas/WeeklyChallenge"
         - type: object
           properties:
+            isCompleted:
+              type: boolean
+              description: Gibt an, ob die Weekly Challenge abgeschlossen ist (finished = true ODER progress >= goal)
+              example: true
+            status:
+              type: string
+              enum: [active, finished]
+              description: Status der Weekly Challenge
+              example: finished
             _links:
               type: object
               properties:
