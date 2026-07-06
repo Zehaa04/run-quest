@@ -135,7 +135,7 @@ export default function Profile() {
         if (response) window.history.replaceState({}, "", window.location.pathname);
       } catch (error) {
         console.error(error);
-        setError("Profildaten konnten nicht geladen werden.");
+        setError("Profile data could not be loaded.");
       } finally {
         setLoading(false);
       }
@@ -181,7 +181,7 @@ export default function Profile() {
       });
 
       if (!response.ok) {
-        throw new Error("Strava konnte nicht getrennt werden");
+        throw new Error("Strava could not be disconnected");
       }
 
       const stravaStatus = await apiFetchJson("/integrations/status");
@@ -190,7 +190,7 @@ export default function Profile() {
       setStravaUrl(stravaStatus.connectUrl || "");
     } catch (error) {
       console.error(error);
-      setError("Strava konnte nicht getrennt werden.");
+      setError("Strava could not be disconnected.");
     }
   }
 
@@ -210,7 +210,7 @@ export default function Profile() {
     try {
       const response = await apiFetch("/users/me", { method: "DELETE" });
 
-      if (!response.ok) throw new Error("Account konnte nicht gelöscht werden");
+      if (!response.ok) throw new Error("Account could not be deleted");
 
       localStorage.removeItem("access_token");
       localStorage.removeItem("refresh_token");
@@ -218,7 +218,7 @@ export default function Profile() {
       window.location.href = "/login";
     } catch (error) {
       console.error(error);
-      setError("Account konnte nicht gelöscht werden.");
+      setError("Account could not be deleted.");
     } finally {
       setShowDeleteConfirm(false);
       setDeleteConfirmInput("");

@@ -771,7 +771,7 @@ paths:
     get:
       tags: [WeeklyChallenges]
       summary: Aktuelle Weekly Challenge abrufen
-      description: Gibt die aktuelle Weekly Challenge des authentifizierten Benutzers zurück. Falls für die aktuelle Woche noch keine existiert, wird sie erstellt.
+      description: Gibt die aktuelle Weekly Challenge des authentifizierten Benutzers zurück. Falls für die aktuelle Woche noch keine existiert, wird 404 zurückgegeben (Erstellung erfolgt über POST auf denselben Pfad).
       operationId: findCurrentWeeklyChallenge
       security:
         - BearerAuth: []
@@ -806,6 +806,11 @@ paths:
         "201":
           description: Weekly Challenge erfolgreich erstellt oder bestehende aktuelle Weekly Challenge zurückgegeben
           headers:
+            Location:
+              description: URL der aktuellen Weekly Challenge
+              schema:
+                type: string
+                example: /v1/weekly-challenges/7
             Cache-Control:
               schema:
                 type: string

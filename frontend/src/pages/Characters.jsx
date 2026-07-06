@@ -26,7 +26,7 @@ export default function Characters() {
             })
             .catch((err) => {
                 console.error(err);
-                setError("Charaktere konnten nicht geladen werden.");
+                setError("Characters could not be loaded.");
             })
             .finally(() => {
                 setLoading(false);

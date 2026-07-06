@@ -8,8 +8,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import * as express from 'express';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
 import { GetWeeklyChallengesQueryDto } from './dto/get-weekly-challenges-query.dto';
@@ -47,10 +49,13 @@ export class WeeklyChallengesController {
   @Header('Cache-Control', 'no-store')
   async createCurrent(
     @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: express.Response,
   ): Promise<WeeklyChallengeResource> {
     const challenge = await this.weeklyChallengesService.createCurrent(
       req.user.id,
     );
+
+    res.setHeader('Location', `/v1/weekly-challenges/${challenge.id}`);
 
     return this.toWeeklyChallengeResource(challenge);
   }

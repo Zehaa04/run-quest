@@ -38,7 +38,7 @@ export default function CharacterDetail() {
         })
         .catch((err) => {
           console.error(err);
-          setError("Rassen/Klassen konnten nicht geladen werden.");
+          setError("Races/classes could not be loaded.");
         });
   }, []);
 
@@ -59,7 +59,7 @@ export default function CharacterDetail() {
         })
         .catch((err) => {
           console.error(err);
-          setError("Charakter konnte nicht geladen werden.");
+          setError("Character could not be loaded.");
         })
         .finally(() => {
           setLoading(false);
@@ -94,14 +94,14 @@ export default function CharacterDetail() {
       }
     } catch (err) {
       console.error(err);
-      setError("Speichern fehlgeschlagen.");
+      setError("Saving failed.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete() {
-    if (!window.confirm("Diesen Charakter wirklich löschen?")) {
+    if (!window.confirm("Really delete this character?")) {
       return;
     }
 
@@ -110,7 +110,7 @@ export default function CharacterDetail() {
       navigate("/characters");
     } catch (err) {
       console.error(err);
-      setError("Löschen fehlgeschlagen.");
+      setError("Delete failed.");
     }
   }
 
@@ -127,7 +127,7 @@ export default function CharacterDetail() {
       setCharacter(updated);
     } catch (err) {
       console.error(err);
-      setError("Aktivieren fehlgeschlagen.");
+      setError("Activation failed.");
     } finally {
       setSaving(false);
     }
