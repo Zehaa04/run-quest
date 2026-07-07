@@ -19,6 +19,7 @@ async function bootstrap() {
     app.enableCors({
         origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
         credentials: true,
+        exposedHeaders: ['ETag', 'Allow', 'Location', 'WWW-Authenticate', 'X-Provider-Sync', 'X-Provider-Sync-Error'],
     });
 
     app.useGlobalPipes(new ValidationPipe({
@@ -60,6 +61,65 @@ async function bootstrap() {
 
             return originalJson(data);
         };
+        next();
+    });
+
+    // content negotiation: 406 bei nicht unterstütztem vom client gefordertem format
+    app.use((req, res, next) => {
+        const accept = req.headers.accept;
+        if (!accept || accept.includes('*/*')) return next();
+
+        const isImageRoute = /\/monsters\/[^/]+\/image$/.test(req.path);
+        const acceptable = isImageRoute
+            ? ['image/*', 'image/webp']
+            : ['application/json', 'application/hal+json', 'application/problem+json', 'application/*'];
+
+        const requestedTypes = accept.split(',').map((t) => t.split(';')[0].trim().toLowerCase());
+        const isAcceptable = requestedTypes.some((type) => acceptable.includes(type));
+
+        if (!isAcceptable) {
+            return res.status(406).contentType('application/problem+json').json({
+                title: 'NOT ACCEPTABLE',
+                status: 406,
+                detail: `None of the requested media types (${accept}) are supported`,
+                instance: req.originalUrl,
+            });
+        }
+
+        next();
+    });
+
+    // middleware für 405 (+Allow-Header) statt 404 bei falscher methode auf existierendem Pfad
+    app.use((req, res, next) => {
+        const expressApp = app.getHttpAdapter().getInstance() as any;
+        const router = expressApp.router ?? expressApp._router;
+        
+        const pathMatches = (pattern: string, actual: string): boolean => {
+            const patternSegments = pattern.split('/').filter(Boolean);
+            const actualSegments = actual.split('/').filter(Boolean);
+            if (patternSegments.length !== actualSegments.length) return false;
+            return patternSegments.every((segment, i) => segment.startsWith(':') || segment === actualSegments[i]);
+        };
+
+        const allowed = new Set<string>();
+        for (const layer of router?.stack ?? []) {
+            const pattern = layer.route?.path;
+            if (typeof pattern !== 'string' || !pathMatches(pattern, req.path)) continue;
+            for (const method of Object.keys(layer.route.methods)) {
+                if (method !== '_all') allowed.add(method.toUpperCase());
+            }
+        }
+
+        if (allowed.size > 0 && !allowed.has(req.method)) {
+            res.setHeader('Allow', Array.from(allowed).join(', '));
+            return res.status(405).contentType('application/problem+json').json({
+                title: 'METHOD NOT ALLOWED',
+                status: 405,
+                detail: `${req.method} is not supported for this resource`,
+                instance: req.originalUrl,
+            });
+        }
+
         next();
     });
 

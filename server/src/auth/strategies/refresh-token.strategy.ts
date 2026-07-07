@@ -11,6 +11,7 @@ export class RefreshTokenStrategy extends PassportStrategy(Strategy, 'jwt-refres
       secretOrKey: process.env.JWT_REFRESH_SECRET || 'fallback-refresh-secret',
       ignoreExpiration: false,
       passReqToCallback: true,
+      algorithms: ['HS256'],
     });
   }
 
