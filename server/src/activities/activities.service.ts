@@ -1,10 +1,11 @@
-import {ForbiddenException, Injectable, NotFoundException, UnauthorizedException} from '@nestjs/common';
+import {ForbiddenException, Injectable, NotFoundException, PreconditionFailedException, UnauthorizedException} from '@nestjs/common';
 import { Activity } from "./entity/activity.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "../auth/entities/user.entity";
 import { Character } from "../characters/entities/character.entity";
 import { Battle } from '../battles/entities/battle.entity';
+import { computeEntityEtag } from '../common/etag';
 
 type ActivityResponse = Omit<Activity, 'distance'> & {
   distance: number;
@@ -205,7 +206,7 @@ export class ActivitiesService {
     return await this.activityRepository.save(seededActivities);
   }
 
-  async update(id: number | string, userId: number, updateData: any): Promise<Activity> {
+  async update(id: number | string, userId: number, updateData: any, ifMatch?: string): Promise<Activity> {
     const activity = await this.activityRepository.findOne({
       where: { id: String(id) },
       relations: ['user']
@@ -215,6 +216,9 @@ export class ActivitiesService {
     }
     if (activity.user.id !== userId) {
       throw new ForbiddenException(`Access denied`);
+    }
+    if (ifMatch && ifMatch !== computeEntityEtag(activity)) {
+      throw new PreconditionFailedException('Activity was modified by another request, please reload it');
     }
     Object.assign(activity, updateData);
     if (updateData.distance !== undefined || updateData.moving_time !== undefined) {

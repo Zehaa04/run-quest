@@ -8,7 +8,7 @@ import {
   Delete,
   UseGuards,
   Req,
-  Res, Header, HttpCode
+  Res, Header, HttpCode, Headers
 } from '@nestjs/common';
 import * as express from 'express';
 import { CharactersService } from './characters.service';
@@ -16,6 +16,7 @@ import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth-guard';
 import { toResource } from 'src/common/hypermedia';
+import { computeEntityEtag } from 'src/common/etag';
 
 @Controller('characters')
 export class CharactersController {
@@ -62,18 +63,33 @@ export class CharactersController {
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @Header('Cache-Control', 'no-store')
-  async findOne(@Param('id') id: number, @Req() req) {
+  async findOne(
+      @Param('id') id: number,
+      @Req() req,
+      @Res({ passthrough: true }) res: express.Response,
+  ) {
     const userId = req.user.id;
     const character = await this.charactersService.findOne(userId, +id);
+
+    // nicht für caching sondern if-match bei späterer patch anfrage
+    res.setHeader('ETag', computeEntityEtag(character));
 
     return this.toCharacterResource(character);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
-  async update(@Param('id') id: number, @Body() updateCharacterDto: UpdateCharacterDto, @Req() req) {
+  async update(
+      @Param('id') id: number,
+      @Body() updateCharacterDto: UpdateCharacterDto,
+      @Headers('if-match') ifMatch: string | undefined,
+      @Req() req,
+      @Res({ passthrough: true }) res: express.Response,
+  ) {
     const userId = req.user.id;
-    const character = await this.charactersService.update(userId, +id, updateCharacterDto);
+    const character = await this.charactersService.update(userId, +id, updateCharacterDto, ifMatch);
+
+    res.setHeader('ETag', computeEntityEtag(character));
 
     return this.toCharacterResource(character);
   }

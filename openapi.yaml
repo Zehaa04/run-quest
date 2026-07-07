@@ -289,6 +289,14 @@ paths:
               schema:
                 type: string
                 example: no-store
+            ETag:
+              schema:
+                type: string
+                example: '"42-1751925600000"'
+              description: >-
+                Versions-Kennung der Ressource (id + updated_at), dient nicht
+                dem Caching, sondern als Vorbedingung für ein späteres
+                If-Match bei PATCH.
           content:
             application/hal+json:
               schema:
@@ -308,11 +316,15 @@ paths:
       description: |
         Aktualisiert Name, Geschlecht, Rasse oder Klasse eines Charakters.
         Wird `active: true` übergeben, wird dieser Charakter aktiviert und alle anderen deaktiviert.
+
+        Optional kann per `If-Match` die zuletzt gelesene Ressourcen-Version
+        mitgegeben werden, um konkurrierende Änderungen zu erkennen (412).
       operationId: updateCharacter
       security:
         - BearerAuth: []
       parameters:
         - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/IfMatchParam"
       requestBody:
         required: true
         content:
@@ -322,6 +334,12 @@ paths:
       responses:
         "200":
           description: Charakter erfolgreich aktualisiert
+          headers:
+            ETag:
+              schema:
+                type: string
+                example: '"42-1751925900000"'
+              description: Versions-Kennung der aktualisierten Ressource
           content:
             application/hal+json:
               schema:
@@ -340,6 +358,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -1396,6 +1416,18 @@ components:
         example: '"3f4a74db207d0447d46710a64971e777"'
       description: ETag aus vorheriger Antwort für bedingte Anfrage (konditionelles Caching)
 
+    IfMatchParam:
+      name: If-Match
+      in: header
+      required: false
+      schema:
+        type: string
+        example: '"42-1751925600000"'
+      description: >-
+        ETag aus vorheriger GET-Antwort als Vorbedingung für die Änderung
+        (Schutz vor Lost Updates). Bei Abweichung von der aktuellen
+        Ressourcen-Version antwortet der Server mit 412.
+
   # ── Responses ─────────────────────────────────────
 
   responses:
@@ -1464,6 +1496,21 @@ components:
             title: NOT FOUND
             status: 404
             detail: "Character not found"
+            instance: "/characters/99"
+
+    PreconditionFailed:
+      description: >-
+        Die im If-Match-Header übermittelte Ressourcen-Version stimmt nicht
+        mehr mit der aktuellen überein (Ressource wurde zwischenzeitlich von
+        anderer Anfrage geändert)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            title: PRECONDITION FAILED
+            status: 412
+            detail: "Character was modified by another request, please reload it"
             instance: "/characters/99"
 
     Conflict:

@@ -3,7 +3,8 @@ import {
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
-  NotFoundException
+  NotFoundException,
+  PreconditionFailedException,
 } from '@nestjs/common';
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
@@ -12,6 +13,7 @@ import { Repository } from 'typeorm';
 import { Character } from './entities/character.entity';
 import { Roadmap } from 'src/roadmap/entities/roadmap.entity';
 import { BattlesService } from 'src/battles/battles.service';
+import { computeEntityEtag } from 'src/common/etag';
 
 @Injectable()
 export class CharactersService {
@@ -77,7 +79,7 @@ export class CharactersService {
     return { ...character, roadmap_level: character.roadmap?.current_battle?.level ?? null };
   }
 
-  async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto) {
+  async update(userId: number, characterId: number, updateCharacterDto: UpdateCharacterDto, ifMatch?: string) {
     const character = await this.characterRepository.findOne({
       where: { id: characterId },
       relations: ['user']
@@ -85,6 +87,9 @@ export class CharactersService {
 
     if (!character) throw new NotFoundException(`Character not found`);
     if (character.user.id !== userId) throw new ForbiddenException(`Access denied`);
+    if (ifMatch && ifMatch !== computeEntityEtag(character)) {
+      throw new PreconditionFailedException('Character was modified by another request, please reload it');
+    }
 
     if (updateCharacterDto.active === true) {
       return this.activate(userId, characterId);

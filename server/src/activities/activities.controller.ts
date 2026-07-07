@@ -128,7 +128,7 @@ export class ActivitiesController {
       }
     } catch (error) {
       noteSync = 'failed';
-      console.log(`Could not update Strava note for activity ${activityId}:`, error);
+      console.error(`Could not update Strava note for activity ${activityId}:`, error);
     }
     res.setHeader('X-Provider-Sync', noteSync);
 
