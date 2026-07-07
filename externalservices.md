@@ -24,7 +24,7 @@ Verwendung in der Anwendung
 
 Der Login erfolgt über den Endpunkt:
 
-POST /auth/google/token
+POST /auth/token
 
 Dabei wird ein Google Authorization Code gegen eigene Access- und Refresh-Tokens getauscht.
 
@@ -39,12 +39,14 @@ GET /roadmaps/{id}
 
 Konfigurationsmöglichkeiten
 
-Für Google OAuth müssen insbesondere folgende Werte konfiguriert werden:
+Für die Nutzung von Google OAuth muss in der Google Cloud Console eine OAuth-Anwendung eingerichtet werden. Dabei werden unter anderem folgende Werte konfiguriert:
 
-* Google Client ID
+* Client ID
+* Client Secret
 * Redirect URI
-* PKCE Code Verifier
-* erlaubte Redirect-URLs in der Google Cloud Console
+* erlaubte Redirect-URLs
+
+Die Client ID und das Client Secret werden anschließend als Umgebungsvariablen im Backend hinterlegt.
 
 ⸻
 
@@ -66,18 +68,16 @@ Verbindung mit Strava
 
 Benutzer können ihren Strava-Account über die Plattform verbinden. Dafür stellt das Backend eine Autorisierungs-URL bereit:
 
-GET /integrations/strava/authorization
+GET /integrations/authorization
 
 Nach erfolgreicher Autorisierung ruft Strava den Callback-Endpunkt des Backends auf:
 
-GET /integrations/strava/callback
+GET /integrations/callback
 
 Dabei werden die erhaltenen Tokens im Backend gespeichert. Die OAuth-Daten werden in der Datenbank über die Ressource OAuthAccount abgebildet.
 
 Gespeicherte Informationen:
-
 * provider
-* provider_user_id
 * access_token
 * refresh_token
 * expires_at
@@ -86,13 +86,13 @@ Synchronisation von Aktivitäten
 
 Die Synchronisation der Strava-Aktivitäten wird über eine Controller-Ressource gestartet:
 
-POST /integrations/strava/synchronizations
+POST /integrations/synchronizations
 
 Da die Synchronisation im Hintergrund läuft, gibt der Endpunkt 202 Accepted zurück.
 
 Der Status und die importierten Aktivitäten können anschließend über die eigenen API-Endpunkte geprüft werden:
 
-GET /integrations/strava/status
+GET /integrations/status
 GET /activities
 GET /activities/{id}
 
@@ -106,7 +106,7 @@ athlete_count	Anzahl beteiligter Sportler	Anzahl
 start_date_local	lokaler Startzeitpunkt	Datum/Zeit
 average_speed	Durchschnittsgeschwindigkeit	m/s
 max_speed	maximale Geschwindigkeit	m/s
-average_cadence	Schrittfrequenz	Schritte/Minute ableitbar
+average_cadence	Schrittfrequenz	Schritte pro Minute ableitbar
 average_heartrate	durchschnittliche Herzfrequenz	bpm
 max_heartrate	maximale Herzfrequenz	bpm
 
@@ -129,7 +129,9 @@ Einige Challenge-Werte können zusätzlich mit dem athlete_level des Benutzers v
 
 Konfigurationsmöglichkeiten
 
-Für die Strava-Integration müssen insbesondere folgende Werte konfiguriert werden:
+Für die Strava-Integration muss zunächst eine Anwendung im Strava Developer Portal angelegt werden. Dort können unter anderem der Anwendungsname, das Anwendungslogo, die Kategorie, die Website sowie die Callback-Domain konfiguriert werden. Während des OAuth-Logins werden dem Benutzer der Anwendungsname und das Logo angezeigt. Die konfigurierte Callback-Domain bzw. Callback-URL legt fest, an welche Backend-Adresse Strava den Benutzer nach erfolgreicher Autorisierung zurückleitet und den Authorization Code übermittelt.
+
+Zusätzlich werden im Backend folgende Konfigurationswerte hinterlegt:
 
 * Strava Client ID
 * Strava Client Secret
@@ -137,6 +139,8 @@ Für die Strava-Integration müssen insbesondere folgende Werte konfiguriert wer
 * benötigte OAuth-Scopes
 * Frontend-Weiterleitungs-URL nach erfolgreicher Verbindung
 * Token-Ablaufzeit und Refresh-Token-Handling
+
+Hinweis: Seit Juni 2026 setzt Strava für neue Standard-Entwickler ein kostenpflichtiges Abonnement für den API-Zugriff voraus. Dadurch konnten neu angelegte Entwickleranwendungen ohne entsprechende Berechtigung lediglich mit HTTP 403 Forbidden auf API-Anfragen antworten. Diese Änderung musste bei der Entwicklung und den Tests berücksichtigt werden.
 
 ⸻
 
@@ -206,6 +210,10 @@ Beispiel:
 503 Service Unavailable
 
 Damit bleibt das Fehlerformat der eigenen API einheitlich.
+
+Konfigurationsmöglichkeiten
+
+Für die D&D 5e API sind keine besonderen Konfigurationen erforderlich. Da die API öffentlich verfügbar ist und ausschließlich über GET-Anfragen genutzt wird, kann das Backend direkt auf die bereitgestellten Endpunkte zugreifen.
 
 ⸻
 
