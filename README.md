@@ -9,9 +9,37 @@ Backend: NestJS/TypeScript · Frontend: React/Vite · DB: PostgreSQL · Auth: Go
 - Docker & Docker Compose
 - Freie Ports: `3000` (API), `5173` (Frontend), `5432` (PostgreSQL)
 
-> **Kein eigener Strava-/Google-Account nötig.** Die beigelegten `.env`-Dateien enthalten
-> funktionierende Credentials; `localhost` ist bei unserer Strava-App als Callback-Domain und
-> beim Google-Client als Origin bereits freigegeben.
+<details>
+<summary>Docker unter Ubuntu installieren (falls noch nicht vorhanden)</summary>
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+sudo usermod -aG docker $USER
+```
+
+Danach neu einloggen, damit die Gruppenmitgliedschaft aktiv wird.
+Quelle: [docs.docker.com/engine/install/ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+
+</details>
+
+> **Kein eigenes Google-/Strava-Developer-Setup nötig.** Die beigelegten `.env`-Dateien enthalten
+> bereits funktionierende OAuth-Client-ID/-Secret für Google und Strava; `localhost` ist bei
+> unserer Strava-App als Callback-Domain und beim Google-Client als Origin bereits freigegeben.
+> Ein **eigener** Google-Account (zum Einloggen) und ein **eigener** Strava-Account (zum Verbinden
+> und Synchronisieren von Aktivitäten) werden trotzdem benötigt – wir liefern nur die
+> App-Zugangsdaten, keine Benutzerkonten.
 
 ---
 
@@ -80,4 +108,3 @@ VITE_GOOGLE_CLIENT_ID=<dieselbe Client-ID wie GOOGLE_CLIENT_ID>
 5. **Sync** auslösen → Aktivitäten laden, Battles/Challenges füllen sich.
 
 > Ohne echte Strava-Läufe: im Dev-Modus `POST /activities/seed` für Testdaten des aktuellen Battles. Erster Aufruf des Endpunkts: Überwindet "distance_to_mob". Zweiter Aufruf: erstellt fake Aktivitäten zum erfüllen der Challenges
-Verbindung** → im Container ist der Host `db` (Compose-Service), nicht `localhost`. BACK_URL` in `server/.env.example` wird im Code nicht verwendet (Leftover, entfernbar).
